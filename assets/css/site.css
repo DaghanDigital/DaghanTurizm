@@ -65,6 +65,7 @@ svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .ipucu span{background:rgba(16,19,26,.78);padding:11px 16px;border-radius:10px}
 .ipucu{position:absolute;left:var(--kenar);right:var(--kenar);top:calc(100svh - 122px - env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600;color:#fff}
 .ipucu button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:rgba(255,255,255,.92);color:var(--mur);font:600 16px/1 Archivo,sans-serif;cursor:pointer}
+.ipucu span,.ipucu button{white-space:nowrap}@media(max-width:400px){.ipucu{gap:8px;font-size:15px}.ipucu span{padding:11px 12px}.ipucu button{padding:0 12px;font-size:15px}}
 .ipucu button:hover{background:#fff;color:var(--mur)}
 @media(min-width:760px){.ipucu{top:calc(100svh - 74px)}.uclu{gap:12px;margin-top:28px}.uclu a{font-size:18px;min-height:104px;padding:16px;word-spacing:normal}.metin{top:clamp(92px,13svh,150px);max-width:min(64vw,980px)}.metin h1{font-size:clamp(46px,5.6vw,88px);max-width:9.6em}.metin h2{font-size:clamp(40px,4.4vw,68px);max-width:13em}.metin h1+p,.metin h2+p{max-width:23em}}
 @media(min-width:760px) and (min-aspect-ratio:17/20){.metin.sag{margin-left:auto;margin-right:0;max-width:min(47vw,720px);padding-left:0}#atolye .metin{max-width:44vw}}
@@ -127,7 +128,7 @@ fieldset label:has(:focus-visible){outline:3px solid #f7c915;outline-offset:3px}
 #cumle input:focus{outline:0;background:#fff;color:var(--kirmizi)}#cumle input:focus::placeholder{color:rgba(163,22,37,.6)}
 #teklif .eylem{gap:16px}#teklif .eylem span{max-width:30em;flex:1 1 260px}
 
-@media(max-width:759px){#teklif{padding-top:34px}#teklif h2{font-size:28px}fieldset{margin-top:18px;display:grid;grid-template-columns:1fr 1fr}legend{margin-bottom:8px}fieldset label{padding:0 12px;font-size:16px;line-height:1.15}#cumle{margin:16px 0 18px}#teklif .eylem{gap:12px}#gonder{width:100%}}
+@media(max-width:759px){#teklif{padding-top:34px}#teklif h2{font-size:clamp(24px,7.2vw,30px)}fieldset{margin-top:18px;display:grid;grid-template-columns:1fr 1fr}legend{margin-bottom:8px}fieldset label{padding:0 12px;font-size:16px;line-height:1.15}#cumle{margin:16px 0 18px}#teklif .eylem{gap:12px}#gonder{width:100%}}
 
 /* adres */
 #adres{background:var(--asfalt);color:#fff;padding:clamp(64px,8vw,112px) var(--kenar);display:grid;gap:44px}
