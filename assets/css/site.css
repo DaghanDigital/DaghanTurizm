@@ -45,6 +45,9 @@ a{color:inherit}
 @media(min-aspect-ratio:31/50){#pencere{background-image:url(../img/kare/y-0.webp);background-position:74% 50%}}
 #pencere::after{content:"";position:absolute;inset:0;background:linear-gradient(#141a48a6,#141a4800 62%);opacity:0;transition:opacity .6s}.gece #pencere::after,html:not(.canli) #pencere::after{opacity:1}
 @media(min-aspect-ratio:17/20){#pencere::after{background:linear-gradient(100deg,#141a48bf,#141a4800 58%)}}
+#pencere::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(#eef6fce6 18%,#eef6fcb8 32%,#eef6fc00 50%);opacity:0;transition:opacity .6s}.canli.sonda:not(.gece) #pencere::before{opacity:1}
+@media(max-width:759px) and (max-height:740px){.canli:not(.gece):not(.sonda) #pencere::before{opacity:.35}}
+@media(min-aspect-ratio:17/20){#pencere::before{background:linear-gradient(100deg,#eef6fcd9 20%,#eef6fc00 58%)}}
 #sahne{display:block;width:100%;height:100%;opacity:0;transition:opacity .6s}
 .canli #sahne{opacity:1}
 .bolum{position:relative;min-height:125vh;min-height:125lvh;scroll-margin-top:calc(-63px - 3lvh)}

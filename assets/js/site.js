@@ -127,7 +127,7 @@ async function basla() {
     const dt = once ? (ms - once) / 1000 : 0.016; once = ms; if (az.matches) c = Math.floor(c) + (c >= 4 && c < 5 ? c % 1 < 0.1 ? 0 : 0.5 : 0.3);
     S.hedef(c); const s = S.kare(dt, ms / 1000, duruyor), g = S.c;
     gorunurluk(az.matches ? konum() : g); if (Math.abs(g - sonC) > 1e-4) { saatEl.textContent = g > 5.96 ? yaz(eskisehir().s) : yaz(Math.round(s * 12) / 12); sonC = g; }
-    kokEl.classList.toggle('gece', S.murekkep);
+    kokEl.classList.toggle('gece', S.murekkep); kokEl.classList.toggle('sonda', g > 5.9);
     const n = S.noktalar(); nk.classList.toggle('acik', !!n); kokEl.classList.toggle('patladi', !!n); if (!n && secili) sec(null);
     if (n && n.motor) { const W = innerWidth, dar = W < 760, alt = !dar ? 70 : secili ? li.find(l => l.dataset.p === secili).offsetHeight + 136 : 170; for (const k in n) { const b = btn[k], bw = b.offsetWidth; let [x, y] = n[k]; x = clamp(x - 17, 8, W - bw - 8); y = clamp(y - 22, 70, innerHeight - alt); b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } } else if (n) for (const k in btn) btn[k].style.transform = '';
     requestAnimationFrame(don);
