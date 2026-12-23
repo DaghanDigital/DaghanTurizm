@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Ölçüm</title><body style="margin:0;font:13px monospace"><pre id="o" style="white-space:pre-wrap">ölçülüyor</pre><iframe id="f" style="width:390px;height:844px;border:0"></iframe>
+<script type="module">
+const o=[],y=s=>{o.push(s);document.getElementById('o').textContent=o.join('\n')},bek=ms=>new Promise(r=>setTimeout(r,ms)),f=document.getElementById('f');
+try{
+f.src='index.html';await new Promise(r=>f.onload=r);await bek(2500);let w=f.contentWindow,d=w.document;
+const n=w.performance.getEntriesByType('navigation')[0],rs=w.performance.getEntriesByType('resource');
+y('ISTEK '+(rs.length+1)+' toplam KB '+Math.round((n.encodedBodySize+rs.reduce((a,r)=>a+r.encodedBodySize,0))/1024));
+rs.forEach(r=>y(' '+r.name.split('/').pop()+' '+(r.encodedBodySize/1024).toFixed(1)+'KB '+r.startTime.toFixed(0)+'-'+r.responseEnd.toFixed(0)));
+const lcp=await new Promise(r=>{const p=new w.PerformanceObserver(l=>{const e=l.getEntries().pop();r(e.startTime.toFixed(0)+' '+(e.element?.tagName||'')+' '+(e.url||''))});p.observe({type:'largest-contentful-paint',buffered:true});setTimeout(()=>r('yok'),500)});y('LCP '+lcp);
+const vh=w.innerHeight;y('EKRAN '+w.innerWidth+'x'+vh+' sayfa boyu ekran '+(d.documentElement.scrollHeight/vh).toFixed(1));
+d.querySelectorAll('.bolum').forEach((b,i)=>y(' bolum '+i+' '+(b.offsetHeight/vh).toFixed(2)+' ekran'));
+for(const id of ['araclar','hizmetler','teklif','adres'])y(' #'+id+' baslangic ekran '+((d.getElementById(id).getBoundingClientRect().top+w.scrollY)/vh).toFixed(1));
+y('KUCUK HEDEFLER (44px altı)');d.querySelectorAll('a,button,input,label').forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&r.height&&(r.height<44||r.width<44)&&!(e.type=='radio'))y(' '+(e.textContent.trim()||e.getAttribute('aria-label')||e.name).slice(0,30)+' '+Math.round(r.width)+'x'+Math.round(r.height))});
+y('YAN TASMA '+(d.documentElement.scrollWidth-w.innerWidth));
+// kontrast
+const L=(r,g,b)=>{const k=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*k(r)+.7152*k(g)+.0722*k(b)},K=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+const KA=[['0',0.02],['1',1.35],['2',2.35],['3',3.35],['4b',4.5],['5',5.35],['6',6.4]];y('KONTRAST bölüm öğe ortanca %5lik zayıfPay');
+for(const [ad,p] of KA){f.src='index.html?p='+p+(ad=='6'?'&saat=13':'');await new Promise(r=>f.onload=r);await bek(1300);w=f.contentWindow;d=w.document;const im=await createImageBitmap(await(await fetch('assets/img/kare/d-'+ad+'.webp')).blob());
+const W=w.innerWidth,H=d.getElementById('pencere').offsetHeight,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),s=Math.max(W/im.width,H/im.height);x.drawImage(im,(W-im.width*s)/2,H-im.height*s,im.width*s,im.height*s);
+const gece=d.documentElement.classList.contains('gece');if(gece){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(20,26,72,.65)');g.addColorStop(.62,'rgba(20,26,72,0)');x.fillStyle=g;x.fillRect(0,0,W,H)}
+const m=d.querySelectorAll('.metin')[parseInt(ad)];for(const e of m.querySelectorAll('h1,h2,h1+p,h2+p')){const rg=d.createRange();rg.selectNodeContents(e);const t=w.getComputedStyle(e).color.match(/[\d.]+/g).map(Number),lt=L(...t);let v=[];for(const r of rg.getClientRects()){if(r.width<2)continue;const q=x.getImageData(r.left,r.top,r.width,r.height).data;for(let i=0;i<q.length;i+=16)v.push(K(lt,L(q[i],q[i+1],q[i+2])))}v.sort((a,b)=>a-b);const es=e.tagName=='P'?4.5:3;y(' '+ad+' '+e.tagName+' '+v[v.length>>1].toFixed(1)+' '+v[Math.floor(v.length*.05)].toFixed(1)+' '+(100*v.filter(a=>a<es).length/v.length).toFixed(0)+'%')}}
+// 3B modüllerinin işlemci payı (çizim hariç)
+const t0=performance.now();await import('./assets/vendor/three.min.js');const t1=performance.now();const [{dunyaKur},{minibusYap}]=await Promise.all([import('./assets/js/dunya.js'),import('./assets/js/arac.js')]);const t2=performance.now();dunyaKur();const t3=performance.now();minibusYap();const t4=performance.now();
+y('3B three indir+çalıştır '+(t1-t0).toFixed(0)+' | modüller '+(t2-t1).toFixed(0)+' | dünya kurma '+(t3-t2).toFixed(0)+' | minibüs '+(t4-t3).toFixed(0)+' ms');
+let q=0;const a0=performance.now();while(performance.now()-a0<500){for(let i=0;i<1e4;i++)q+=Math.sqrt(i)*Math.sin(i)}y('çekirdek '+navigator.hardwareConcurrency);y('BITTI')}catch(e){y('HATA '+e.stack)}
+</script></body></html>

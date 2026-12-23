@@ -1,0 +1,5 @@
+<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Bak</title><body style="margin:0;background:#888"><div aria-hidden="true" style="display:flex;gap:10px;align-items:flex-start"></div><script>
+const q=new URLSearchParams(location.search),h=q.get('h')||'',L=(q.get('l')||'360x640@0,390x844@0,412x915@0,320x568@0').split(',');
+for(const b of L){const [o,p]=b.split('@'),[w,y]=o.split('x'),f=document.createElement('iframe');f.style.cssText=`width:${w}px;height:${y}px;border:0;flex:none`;f.src='index.html'+(p&&p!='0'&&!p.startsWith('.')?'?p='+p:'')+(h?'#'+h:'');
+f.onload=()=>{const s=f.contentDocument.createElement('style');s.textContent='html{scrollbar-width:none}';f.contentDocument.head.append(s);if(p?.startsWith('.'))setTimeout(()=>f.contentDocument.querySelector(p.replace('.','#')).scrollIntoView({behavior:'instant'}),900)};document.body.firstChild.append(f)}
+</script></body></html>
