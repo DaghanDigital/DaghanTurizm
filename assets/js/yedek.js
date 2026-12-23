@@ -7,7 +7,7 @@ export function yedekKur(perde) {
   const adres = k => new URL(`../img/kare/${dikey ? 'd' : 'y'}-${k[1]}${k[1] === '6' && gece() ? 'g' : ''}.webp`, import.meta.url).href;
   function goster() {
     const k = bul(), ad = adres(k); if (ad === son) return; son = ad;
-    const i = im[(ust ^= 1)]; i.src = ad; i.style.objectPosition = dikey || !dar ? '' : k[1] === '2' ? '22% 50%' : '74% 50%';
+    const i = im[(ust ^= 1)]; i.src = ad; i.style.objectPosition = dikey && k[1] === '4b' ? '50% 0' : dikey || !dar ? '' : k[1] === '2' ? '22% 50%' : '74% 50%';
     i.decode().catch(() => {}).then(() => { if (son !== ad) return; i.classList.add('ustte'); im[ust ^ 1].classList.remove('ustte'); const s = KARE[KARE.indexOf(k) + 1]; if (s) new Image().src = adres(s); });
   }
   const api = { kapat() { son = ''; im.forEach(i => i.classList.remove('ustte')); },  atla(x) { c = x; }, acik: false, get c() { return c; }, hedef(x) { c = x; }, simdi(s) { simdi = s; }, sec() {}, korna() {}, aracta: () => false, boyut() { const o = innerWidth / innerHeight; dikey = o < 0.62; dar = o < 1.3; },
