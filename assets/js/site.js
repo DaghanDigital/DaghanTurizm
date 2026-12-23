@@ -1,0 +1,108 @@
+// Sayfa davranışı: kaydırma -> sahne, saat, parçalar, teklif cümlesi.
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], kokEl = document.documentElement;
+const az = matchMedia('(prefers-reduced-motion: reduce)'), qs = new URLSearchParams(location.search);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+
+/* ---------- Eskişehir'de şu an ---------- */
+const GUN = ['pazar', 'pazartesi', 'salı', 'çarşamba', 'perşembe', 'cuma', 'cumartesi'];
+function eskisehir() { const d = new Date(Date.now() + 3 * 36e5); return { s: d.getUTCHours() + d.getUTCMinutes() / 60, gun: d.getUTCDay(), d }; } // Türkiye saati: UTC+3, yıl boyu
+const yaz = s => { const m = Math.floor((((s % 24) + 24) % 24) * 60 + 1e-6); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+const ACILIS = 8.5, KAPANIS = 19;
+function durum({ s, gun } = eskisehir()) {
+  if (gun !== 0 && s >= ACILIS && s < KAPANIS) return { acik: true, kisa: 'Şu an açık', uzun: `Atölye açık, 19:00'a kadar uğrayabilirsiniz.` };
+  const bugun = gun !== 0 && s < ACILIS, sonra = bugun ? 'bugün' : gun === 6 || gun === 0 ? 'pazartesi' : 'yarın';
+  return { acik: false, kisa: 'Şu an kapalı', uzun: `Atölye ${sonra} 08:30'da açılıyor.` };
+}
+function gokSaati({ s, d } = eskisehir()) { // gerçek gün doğumu ve batımını sahnenin 06:30 / 19:10 ışığına eşler
+  const n = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5, B = (2 * Math.PI * (n - 81)) / 364;
+  const esit = (9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B)) / 60, dek = 0.4093 * Math.sin((2 * Math.PI * (n - 81)) / 365), en = 39.734 * Math.PI / 180;
+  const ogle = 12 + (45 - 30.622) / 15 - esit, yarim = (Math.acos(clamp(-Math.tan(en) * Math.tan(dek), -1, 1)) * 12) / Math.PI, dog = ogle - yarim, bat = ogle + yarim;
+  const L = (x, a, b, c, e) => c + ((x - a) / (b - a)) * (e - c);
+  return s < dog ? L(s, 0, dog, 0, 6.3) : s < ogle ? L(s, dog, ogle, 6.3, 12.5) : s < bat ? L(s, ogle, bat, 12.5, 18.9) : L(s, bat, 24, 18.9, 24);
+}
+function saatiYaz() {
+  const e = eskisehir(), d = durum(e);
+  $('#simdi').textContent = `Eskişehir'de saat ${yaz(e.s)}.`; $('#durum').textContent = `${d.uzun} Servis taşımacılığı 7 gün 24 saat.`;
+  $('#acik').textContent = d.kisa;
+}
+saatiYaz(); setInterval(saatiYaz, 20000);
+
+/* ---------- teklif cümlesi ---------- */
+const HIZMET = { okul: ['Okul servisi', 't'], personel: ['Personel servisi', 't'], vip: ['VIP transfer ve gezi', 't'], tir: ['Tır ve ağır vasıta', 'a', 'tırım'], minibus: ['Minibüs bakımı', 'a', 'minibüsüm'], binek: ['Otomobil bakımı', 'a', 'otomobilim'], diger: ['Başka bir şey', 'd'] };
+const alan = (id, ornek, etiket, tip = 'text') => `<input id="a-${id}" name="${id}" type="${tip}" ${tip === 'number' ? 'inputmode="numeric" min="1"' : ''} placeholder="${ornek}" aria-label="${etiket}" autocomplete="${id === 'ad' ? 'name' : 'off'}" size="${ornek.length}">`;
+const deger = {};
+let hizmet = 'okul';
+$('#secim').insertAdjacentHTML('beforeend', Object.entries(HIZMET).map(([k, v]) => `<label><input type="radio" name="hizmet" value="${k}" ${k === hizmet ? 'checked' : ''}>${v[0]}</label>`).join(''));
+function cumleKur() {
+  const [ad, tur, arac] = HIZMET[hizmet], bas = `Merhaba, ben ${alan('ad', 'adınız', 'Adınız')}. `;
+  $('#cumle').innerHTML = bas + (tur === 't' ? `${alan('kisi', 'kaç', 'Kişi sayısı', 'number')} kişi için ${alan('nereden', 'nereden', 'Nereden')} ile ${alan('nereye', 'nereye', 'Nereye')} arasında ${ad.toLocaleLowerCase('tr').replace('vıp', 'VIP')} teklifi istiyorum.`
+    : tur === 'a' ? `${alan('model', 'marka ve model', 'Aracın marka ve modeli')} ${arac} için randevu istiyorum. Derdi şu: ${alan('dert', 'kısaca arıza ya da bakım', 'Arıza ya da bakım isteği')}.` : `${alan('konu', 'konu', 'Konu')} hakkında bilgi istiyorum.`);
+  $$('#cumle input').forEach(i => { i.value = deger[i.name] ?? ''; boyla(i); }); mesaj();
+}
+const boyla = i => { if (!CSS.supports('field-sizing', 'content')) i.style.width = `${Math.max(i.value.length, i.placeholder.length, 5) * 0.68 + 0.8}em`; };
+function mesaj() {
+  const g = k => (deger[k] || '').trim(), [ad, tur, arac] = HIZMET[hizmet], h = ad.toLocaleLowerCase('tr').replace('vıp', 'VIP'); let m = g('ad') ? `Merhaba, ben ${g('ad')}. ` : 'Merhaba. ';
+  if (tur === 't') { m += g('kisi') ? `${g('kisi')} kişi için ` : ''; m += g('nereden') && g('nereye') ? `${g('nereden')} ile ${g('nereye')} arasında ` : g('nereden') || g('nereye') ? `(güzergâh: ${g('nereden') || g('nereye')}) ` : ''; m += `${h} teklifi istiyorum.`; m = m.replace(/(\. )(\S)/, (_, a, b) => a + b.toLocaleUpperCase('tr')); }
+  else if (tur === 'a') { m += `${g('model') ? g('model') + ' ' : ''}${arac} için randevu istiyorum.`; m = m.replace(/(\. )(\S)/, (_, a, b) => a + b.toLocaleUpperCase('tr')); if (g('dert')) m += ` Derdi şu: ${g('dert')}.`; }
+  else m += g('konu') ? `${g('konu')[0].toLocaleUpperCase('tr')}${g('konu').slice(1)} hakkında bilgi istiyorum.` : 'Bilgi almak istiyorum.';
+  $('#gonder').href = `https://wa.me/905418624880?text=${encodeURIComponent(m + '\n(daghanturizm.com üzerinden)')}`;
+}
+$('#secim').addEventListener('change', e => { hizmet = e.target.value; cumleKur(); });
+$('#cumle').addEventListener('input', e => { deger[e.target.name] = e.target.value; boyla(e.target); mesaj(); });
+$('#form').addEventListener('submit', e => { e.preventDefault(); $('#gonder').click(); });
+$$('[data-hizmet]').forEach(a => a.addEventListener('click', () => { hizmet = a.dataset.hizmet; $(`#secim [value=${hizmet}]`).checked = true; cumleKur(); }));
+cumleKur();
+
+$('#kopyala').addEventListener('click', async e => {
+  const b = e.currentTarget, t = 'Dağhan Tur, 75. Yıl Mah. Tornacılar Sitesi, Uşak Sokak, K Blok No: 13, Odunpazarı / Eskişehir';
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Adres kopyalandı'; } catch { b.textContent = 'Kopyalanamadı'; } setTimeout(() => (b.textContent = 'Adresi kopyala'), 2500);
+});
+
+/* ---------- korna ---------- */
+let ses; function dut() { try { ses ??= new (window.AudioContext || window.webkitAudioContext)(); ses.resume(); const t = ses.currentTime, g = ses.createGain(), f = ses.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1900; g.connect(f).connect(ses.destination); g.gain.setValueAtTime(0, t);
+  for (const [a, b] of [[0, 0.13], [0.2, 0.5]]) { g.gain.linearRampToValueAtTime(0.16, t + a + 0.015); g.gain.setValueAtTime(0.16, t + b - 0.03); g.gain.linearRampToValueAtTime(0, t + b); }
+  for (const h of [349, 440]) { const o = ses.createOscillator(); o.type = 'sawtooth'; o.frequency.value = h; o.connect(g); o.start(t); o.stop(t + 0.6); } } catch { /* ses yoksa yalnız farlar yanar */ } }
+
+/* ---------- yolculuk ---------- */
+const yolEl = $('#yolculuk'), bolum = $$('.bolum'), metin = bolum.map(b => b.querySelector('.metin'));
+let kutu = []; const olcul = () => { const y0 = scrollY; kutu = bolum.map(b => { const r = b.getBoundingClientRect(); return [r.top + y0, r.height]; }); };
+function konum() { const y = scrollY; if (y <= kutu[0][0]) return 0; for (let i = kutu.length - 1; i >= 0; i--) if (y >= kutu[i][0]) return i + Math.min(0.999, (y - kutu[i][0]) / kutu[i][1]); return 0; }
+function cubuk() { const y = scrollY, son = yolEl.offsetTop + yolEl.offsetHeight; kokEl.classList.toggle('asagi', y > son - 80); kokEl.classList.toggle('kalkti', y > innerHeight * 0.6); kokEl.style.setProperty('--yol', clamp(y / (son - innerHeight)).toFixed(4)); }
+addEventListener('scroll', cubuk, { passive: true });
+
+let S = null;
+const ipucu = $('.ipucu');
+function gorunurluk(c) { // metinler yalnız kendi durağında görünür
+  const p = clamp((0.09 - c) / 0.06); ipucu.style.opacity = p; ipucu.style.visibility = p ? '' : 'hidden';
+  metin.forEach((m, i) => { const f = c - i, a = i === 6 ? clamp((f + 0.02) / 0.1) : i === 4 ? clamp((f - 0) / 0.05) * clamp((0.9 - f) / 0.06) : clamp((f + 0.0) / 0.09) * clamp((0.7 - f) / 0.1); const o = i === 0 ? clamp((0.62 - f) / 0.14) : a; m.style.opacity = o; m.style.visibility = o < 0.01 ? 'hidden' : ''; });
+}
+async function basla() {
+  const sinirli = qs.has('durgun') || !document.createElement('canvas').getContext('webgl2');
+  try { if (sinirli) throw 0; const { sahneKur } = await import('./sahne.js'); S = await sahneKur($('#sahne'), { azHareket: az.matches }); }
+  catch (e) { if (e) console.warn('3B sahne açılamadı, durağan karelere geçildi', e); const { yedekKur } = await import('./yedek.js'); S = yedekKur($('#pencere')); kokEl.classList.add('durgun'); }
+  kokEl.classList.add('canli'); if (qs.has('p')) { const p = +qs.get('p'); requestAnimationFrame(() => { olcul(); const i = Math.floor(p); scrollTo({ top: kutu[i][0] + (p - i) * kutu[i][1], behavior: 'instant' }); }); }
+  olcul(); S.simdi(qs.has('saat') ? +qs.get('saat') : gokSaati());
+  const nk = $('#noktalar'), saatEl = $('#saat'), li = $$('#parcalar li'), btn = {};
+  li.forEach(l => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.dataset.ad; b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', () => sec(secili === l.dataset.p ? null : l.dataset.p)); nk.append(b); btn[l.dataset.p] = b; });
+  let secili = null; function sec(p) { secili = p; S.sec(p); li.forEach(l => l.classList.toggle('secili', l.dataset.p === p)); for (const k in btn) btn[k].setAttribute('aria-pressed', k === p); }
+  $('#korna').addEventListener('click', () => { S.korna(); dut(); });
+  $('#yolculuk').addEventListener('click', e => { if (!e.target.closest('a,button,li') && S.aracta(e.clientX, e.clientY)) { S.korna(); dut(); } });
+  let once = 0, durakC = -1, durakT = 0, atla = false, sonC = -1, w0 = 0, bekle = false;
+  const yenile = () => { if (innerWidth !== w0 || !matchMedia('(pointer:coarse)').matches) { w0 = innerWidth; S.boyut(); } olcul(); };
+  addEventListener('resize', yenile); new ResizeObserver(olcul).observe(document.body); yenile();
+  let icinde = true; new IntersectionObserver(([e]) => { icinde = e.isIntersecting; if (icinde && bekle) { bekle = false; once = 0; requestAnimationFrame(don); } }).observe(yolEl);
+  function don(ms) {
+    if (!icinde) { bekle = true; return; }
+    let c = konum(); if (Math.abs(c - durakC) > 1e-5) { durakC = c; durakT = ms; }
+    if (ms - durakT > 2500 && (atla = !atla)) { requestAnimationFrame(don); return; } // beklerken yarı hız: pil dostu
+    const dt = once ? (ms - once) / 1000 : 0.016; once = ms; if (az.matches) c = Math.floor(c) + (c >= 4 && c < 5 ? c % 1 < 0.12 ? 0 : 0.5 : 0.3);
+    S.hedef(c); const s = S.kare(dt, ms / 1000), g = S.c;
+    gorunurluk(az.matches ? konum() : g); if (Math.abs(g - sonC) > 1e-4) { saatEl.textContent = g > 6.15 ? yaz(eskisehir().s) : yaz(Math.round(s * 12) / 12); sonC = g; }
+    kokEl.classList.toggle('gece', S.murekkep);
+    const n = S.noktalar(); nk.classList.toggle('acik', !!n); if (!n && secili) sec(null);
+    if (n && n.motor) { const W = innerWidth, dar = W < 760; for (const k in n) { const b = btn[k], bw = b.offsetWidth; let [x, y] = n[k]; x = clamp(x - 17, 8, W - bw - 8); y = clamp(y - 22, 70, innerHeight - (dar ? 170 : 70)); b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } }
+    requestAnimationFrame(don);
+  }
+  requestAnimationFrame(don); setInterval(() => S.simdi(gokSaati()), 60000);
+}
+olcul(); cubuk(); basla();
