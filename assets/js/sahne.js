@@ -46,12 +46,12 @@ const KAM_Y = [ // yatay ekran
   [5.99, 34, 5, 11.5, 0.3, 1.5, 0, 34, 0.2, -0.14], [7, 38, 5, 11.5, 0.3, 1.5, 0, 34, 0.2, -0.14]];
 const KAM_D = [ // dikey ekran (telefon)
   [0, 24, 5, 16.8, 0.2, 1.4, 0, 36, 0, -0.205], [0.7, 29, 4, 16.4, 0.2, 1.4, 0, 36, 0, -0.205],
-  [1.01, 38, 4.5, 23, 3.1, 1.5, 2, 36, 0, -0.26], [1.72, 45, 5, 23, 3.1, 1.5, 2, 36, 0, -0.26],
-  [2.01, 146, 4, 20, 0.3, 1.6, 0, 38, 0.01, -0.29], [2.72, 153, 4, 19, 0.3, 1.6, 0, 38, 0.01, -0.29],
-  [3.01, 173, 7.5, 25, 4, 0.8, -0.6, 38, 0, -0.27], [3.72, 169, 9, 26, 4, 0.8, -0.6, 38, 0, -0.27],
-  [4.0, 42, 10, 19, 0, 2.0, 0, 40, 0, -0.16], [4.28, 47, 8, 27, 0, 3.4, 0, 40, 0, -0.075], [4.73, 58, 8, 27, 0, 3.4, 0, 40, 0, -0.075], [4.88, 42, 10, 20, 0, 1.8, 0, 40, 0, -0.16],
-  [5.03, 13, 8, 35, -7, 1.5, 0, 38, 0, -0.3], [5.74, 7, 10, 38, -8, 1.5, 0, 38, 0, -0.3],
-  [5.99, 28, 5, 17, 0.2, 1.4, 0, 36, 0, -0.24], [7, 33, 5, 17, 0.2, 1.4, 0, 36, 0, -0.24]];
+  [1.01, 38, 4.5, 23, 3.1, 1.5, 2, 36, 0, -0.23], [1.72, 45, 5, 23, 3.1, 1.5, 2, 36, 0, -0.23],
+  [2.01, 146, 4, 20, 0.3, 1.6, 0, 38, 0.01, -0.26], [2.72, 153, 4, 19, 0.3, 1.6, 0, 38, 0.01, -0.26],
+  [3.01, 173, 7.5, 25, 4, 0.8, -0.6, 38, 0, -0.24], [3.72, 169, 9, 26, 4, 0.8, -0.6, 38, 0, -0.24],
+  [4.0, 42, 10, 19, 0, 2.0, 0, 40, 0, -0.14], [4.28, 47, 8, 27, 0, 3.4, 0, 40, 0, -0.055], [4.73, 58, 8, 27, 0, 3.4, 0, 40, 0, -0.055], [4.88, 42, 10, 20, 0, 1.8, 0, 40, 0, -0.14],
+  [5.03, 13, 8, 35, -7, 1.5, 0, 38, 0, -0.235], [5.74, 7, 10, 38, -8, 1.5, 0, 38, 0, -0.235],
+  [5.99, 28, 5, 17, 0.2, 1.4, 0, 36, 0, -0.205], [7, 33, 5, 17, 0.2, 1.4, 0, 36, 0, -0.205]];
 
 // atölyede dokunulan parçalar: katman, yerel konum
 export const PARCA = { motor: ['guc', 2.28, 0.95, 0.2], fren: ['tekerAks', 2.02, 0.45, 0.85], makas: ['aks', -1.78, 0.62, 0.7], beyin: ['kabin', 1.75, 1.45, 0.1], bakim: ['kabuk', -1.2, 1.7, 1.0] };
@@ -136,8 +136,8 @@ export async function sahneKur(tuval, { azHareket = false } = {}) {
 
     // kamera
     const KS = dikey ? KAM_D : KAM_Y, a = i => ara(KS, c, i); let az = a(1), el = a(2), uz = a(3), hx = a(4), hy = a(5), hz = a(6), fov = a(7), sx = a(8), sy = a(9);
-    if (dikey) uz *= clamp(0.46 / (w / h), 0.72, 1.12); else if (w / h < 1.4) { uz *= lerp(1.28, 1, clamp((w / h - 0.85) / 0.55)); sx *= clamp((w / h - 0.85) / 0.55); }
-    if (vurgu > 0.001 && secili) { const q = PARCA[secili]; const kk = KAT[q[0]] ?? KAT.aks; hx = lerp(hx, q[1] * 0.55, vurgu); hy = lerp(hy, q[2] + kk + 1.1, vurgu * 0.45); hz = lerp(hz, 0, vurgu); uz *= lerp(1, dikey ? 0.86 : 0.82, vurgu); az = lerp(az, secili === 'makas' ? 98 : secili === 'beyin' ? 32 : secili === 'bakim' ? 80 : 50, vurgu * 0.8); }
+    if (dikey) { const o = w / h; uz *= clamp(Math.pow(0.46 / o, 0.72), 0.78, 1.1); sy += (hy < 1.45 && uz < 20 ? 1 : 0) * clamp((o - 0.5) * -0.3, -0.03, 0); } else if (w / h < 1.4) { uz *= lerp(1.28, 1, clamp((w / h - 0.85) / 0.55)); sx *= clamp((w / h - 0.85) / 0.55); }
+    if (vurgu > 0.001 && secili) { const q = PARCA[secili]; const kk = KAT[q[0]] ?? KAT.aks; hx = lerp(hx, q[1] * 0.55, vurgu); hy = lerp(hy, q[2] + kk + 1.1, vurgu * 0.45); hz = lerp(hz, 0, vurgu); uz *= lerp(1, dikey ? 0.86 : 0.82, vurgu); if (dikey) sy += 0.1 * vurgu; az = lerp(az, secili === 'makas' ? 98 : secili === 'beyin' ? 32 : secili === 'bakim' ? 80 : 50, vurgu * 0.8); }
     if (!azHareket) { az += Math.sin(t * 0.21) * 0.8; el += Math.sin(t * 0.17 + 1) * 0.35; }
     const ra = (az * Math.PI) / 180, re = (el * Math.PI) / 180, hzl = azHareket ? 0 : clamp(hiz * 0.012, -1.2, 1.2);
     v.set(x + hx - hzl, hy, z + hz); K.position.set(v.x + uz * Math.cos(re) * Math.cos(ra), Math.max(0.55, v.y + uz * Math.sin(re)), v.z + uz * Math.cos(re) * Math.sin(ra)); K.fov = fov; K.lookAt(v);

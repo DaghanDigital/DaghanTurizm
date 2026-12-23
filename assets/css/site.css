@@ -53,12 +53,12 @@ a{color:inherit}
 .bolum.uzun{min-height:195vh;min-height:195lvh;scroll-margin-top:calc(-76px - 4lvh)}
 .metin{position:sticky;top:clamp(84px,13svh,128px);padding:0 var(--kenar);max-width:640px;color:#fff;transition:color .5s}
 .canli:not(.gece) .metin{color:var(--mur)}
-.metin h1{font-size:clamp(33px,10vw,76px)}
+.metin h1{font-size:clamp(28px,9.7vw,76px)}
 .metin h2{font-size:clamp(32px,8.8vw,60px)}
 .metin h1+p,.metin h2+p{margin-top:16px;font-size:clamp(17px,4.6vw,20px);max-width:32em;font-weight:500}
 .metin .eylem{margin-top:20px}
 .uclu{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:20px;max-width:520px}
-.uclu a{display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:88px;padding:12px 10px 11px 12px;border-radius:12px;background:#fff;color:var(--mur);font:600 16px/1.18 Archivo,system-ui,sans-serif;text-decoration:none;transition:transform .2s,background-color .2s}
+.uclu a{display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:88px;padding:12px 10px 11px 12px;border-radius:12px;background:#fff;color:var(--mur);font:600 16px/1.18 Archivo,system-ui,sans-serif;text-decoration:none;word-spacing:100vw;transition:transform .2s,background-color .2s}
 .uclu a:hover{background:#ffe9eb}.uclu a:active{transform:scale(.96)}
 svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .uclu svg{width:26px;height:26px;color:var(--kirmizi)}
@@ -66,9 +66,11 @@ svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .ipucu{position:absolute;left:var(--kenar);right:var(--kenar);top:calc(100svh - 122px - env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600;color:#fff}
 .ipucu button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:rgba(255,255,255,.92);color:var(--mur);font:600 16px/1 Archivo,sans-serif;cursor:pointer}
 .ipucu button:hover{background:#fff;color:var(--mur)}
-@media(min-width:760px){.ipucu{top:calc(100svh - 74px)}.uclu{gap:12px;margin-top:28px}.uclu a{font-size:18px;min-height:104px;padding:16px}.metin{top:clamp(92px,13svh,150px);max-width:min(64vw,980px)}.metin h1{font-size:clamp(46px,5.6vw,88px);max-width:9.6em}.metin h2{font-size:clamp(40px,4.4vw,68px);max-width:13em}.metin h1+p,.metin h2+p{max-width:23em}}
+@media(min-width:760px){.ipucu{top:calc(100svh - 74px)}.uclu{gap:12px;margin-top:28px}.uclu a{font-size:18px;min-height:104px;padding:16px;word-spacing:normal}.metin{top:clamp(92px,13svh,150px);max-width:min(64vw,980px)}.metin h1{font-size:clamp(46px,5.6vw,88px);max-width:9.6em}.metin h2{font-size:clamp(40px,4.4vw,68px);max-width:13em}.metin h1+p,.metin h2+p{max-width:23em}}
 @media(min-width:760px) and (min-aspect-ratio:17/20){.metin.sag{margin-left:auto;margin-right:0;max-width:min(47vw,720px);padding-left:0}#atolye .metin{max-width:44vw}}
 @media(max-height:480px){.metin h1,.metin h2{font-size:34px}.metin h1+p,.metin h2+p{font-size:16px;margin-top:8px}}
+
+@media(max-width:759px) and (max-height:740px){.metin{top:70px}.metin h1+p,.metin h2+p{margin-top:10px;font-size:16px;line-height:1.4}.metin .eylem,.uclu{margin-top:14px}.metin .dugme{min-height:46px}.uclu a{min-height:78px;padding:9px 10px 9px 11px;gap:4px;font-size:15.5px}.uclu svg{width:22px;height:22px}}
 
 /* atölye parçaları */
 #noktalar{position:sticky;top:0;height:100svh;margin-top:-1px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
@@ -79,7 +81,8 @@ svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:
 #parcalar{list-style:none;margin:0;padding:0}
 .canli #parcalar{position:sticky;top:0;height:100svh;margin-top:-100svh;pointer-events:none}
 .canli #parcalar li{position:absolute;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));padding:16px 18px;border-radius:14px;background:var(--asfalt);color:#fff;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .3s,transform .3s,visibility .3s}
-.canli #parcalar li.secili{opacity:1;visibility:visible;transform:none}
+.canli #parcalar li.secili{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+#parcalar .dugme{margin-top:12px;min-height:46px}.metin .eylem{transition:opacity .3s,visibility .3s}.patladi #atolye .metin .eylem{opacity:0;visibility:hidden}
 #parcalar h3{font-size:22px}#parcalar p{margin-top:6px}
 @media(min-width:760px){.canli #parcalar li{left:var(--kenar);right:auto;width:min(40vw,440px);bottom:12svh;padding:22px 24px}#parcalar h3{font-size:26px}}
 
@@ -123,6 +126,8 @@ fieldset label:has(:focus-visible){outline:3px solid #f7c915;outline-offset:3px}
 #cumle input::placeholder{color:rgba(255,255,255,.78);font-weight:600}
 #cumle input:focus{outline:0;background:#fff;color:var(--kirmizi)}#cumle input:focus::placeholder{color:rgba(163,22,37,.6)}
 #teklif .eylem{gap:16px}#teklif .eylem span{max-width:30em;flex:1 1 260px}
+
+@media(max-width:759px){#teklif{padding-top:34px}#teklif h2{font-size:28px}fieldset{margin-top:18px;display:grid;grid-template-columns:1fr 1fr}legend{margin-bottom:8px}fieldset label{padding:0 12px;font-size:16px;line-height:1.15}#cumle{margin:16px 0 18px}#teklif .eylem{gap:12px}#gonder{width:100%}}
 
 /* adres */
 #adres{background:var(--asfalt);color:#fff;padding:clamp(64px,8vw,112px) var(--kenar);display:grid;gap:44px}

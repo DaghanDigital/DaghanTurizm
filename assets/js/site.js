@@ -50,7 +50,7 @@ function mesaj() {
 $('#secim').addEventListener('change', e => { hizmet = e.target.value; cumleKur(); });
 $('#cumle').addEventListener('input', e => { deger[e.target.name] = e.target.value; boyla(e.target); mesaj(); });
 $('#form').addEventListener('submit', e => { e.preventDefault(); $('#gonder').click(); });
-const hizmetSec = h => { hizmet = h; $$('#secim input').forEach(i => (i.checked = i.value === h)); cumleKur(); };
+let onDert = ''; const hizmetSec = (h, dert) => { hizmet = h; if (dert && (!deger.dert || deger.dert === onDert)) deger.dert = onDert = dert; $$('#secim input').forEach(i => (i.checked = i.value === h)); cumleKur(); };
 for (const [olay, v] of [['focusin', true], ['focusout', false]]) $('#cumle').addEventListener(olay, () => kokEl.classList.toggle('yaziyor', v)); // klavye açıkken alt çubuk çekilir
 cumleKur();
 
@@ -85,7 +85,7 @@ function git(el) {
 }
 addEventListener('click', e => {
   const a = e.target.closest?.('a[href^="#"]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return; const el = document.getElementById(a.hash.slice(1)); if (!el) return;
-  if (a.dataset.hizmet) hizmetSec(a.dataset.hizmet); e.preventDefault(); try { if (location.hash !== a.hash) history.pushState(null, '', a.hash); } catch { /* adres çubuğu değişmese de olur */ }
+  if (a.dataset.hizmet) hizmetSec(a.dataset.hizmet, a.dataset.dert); e.preventDefault(); try { if (location.hash !== a.hash) history.pushState(null, '', a.hash); } catch { /* adres çubuğu değişmese de olur */ }
   git(el); if (a.classList.contains('atla')) { el.tabIndex = -1; el.focus({ preventScroll: true }); }
 });
 async function basla() {
@@ -95,7 +95,7 @@ async function basla() {
   kokEl.classList.add('canli'); if (!kokEl.classList.contains('durgun')) performance.mark?.('3b-hazir'); if (qs.has('p')) { const p = +qs.get('p'); requestAnimationFrame(() => { olcul(); const i = Math.floor(p); scrollTo({ top: kutu[i][0] + (p - i) * kutu[i][1], behavior: 'instant' }); }); }
   olcul(); S.simdi(qs.has('saat') ? +qs.get('saat') : gokSaati());
   const nk = $('#noktalar'), saatEl = $('#saat'), li = $$('#parcalar li'), btn = {};
-  li.forEach(l => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.dataset.ad; b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', () => sec(secili === l.dataset.p ? null : l.dataset.p)); nk.append(b); btn[l.dataset.p] = b; });
+  li.forEach(l => { l.insertAdjacentHTML('beforeend', `<a class="dugme kirmizi" href="#teklif" data-hizmet="arac" data-dert="${l.dataset.dert}">Randevu al</a>`); const b = document.createElement('button'); b.type = 'button'; b.textContent = l.dataset.ad; b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', () => sec(secili === l.dataset.p ? null : l.dataset.p)); nk.append(b); btn[l.dataset.p] = b; });
   let secili = null; function sec(p) { secili = p; S.sec(p); li.forEach(l => l.classList.toggle('secili', l.dataset.p === p)); for (const k in btn) btn[k].setAttribute('aria-pressed', k === p); }
   $('#korna').addEventListener('click', () => { S.korna(); dut(); });
   $('#yolculuk').addEventListener('click', e => { if (!e.target.closest('a,button,li') && S.aracta(e.clientX, e.clientY)) { S.korna(); dut(); } });
@@ -111,8 +111,8 @@ async function basla() {
     S.hedef(c); const s = S.kare(dt, ms / 1000), g = S.c;
     gorunurluk(az.matches ? konum() : g); if (Math.abs(g - sonC) > 1e-4) { saatEl.textContent = g > 5.96 ? yaz(eskisehir().s) : yaz(Math.round(s * 12) / 12); sonC = g; }
     kokEl.classList.toggle('gece', S.murekkep);
-    const n = S.noktalar(); nk.classList.toggle('acik', !!n); if (!n && secili) sec(null);
-    if (n && n.motor) { const W = innerWidth, dar = W < 760; for (const k in n) { const b = btn[k], bw = b.offsetWidth; let [x, y] = n[k]; x = clamp(x - 17, 8, W - bw - 8); y = clamp(y - 22, 70, innerHeight - (dar ? 170 : 70)); b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } }
+    const n = S.noktalar(); nk.classList.toggle('acik', !!n); kokEl.classList.toggle('patladi', !!n); if (!n && secili) sec(null);
+    if (n && n.motor) { const W = innerWidth, dar = W < 760, alt = !dar ? 70 : secili ? li.find(l => l.dataset.p === secili).offsetHeight + 136 : 170; for (const k in n) { const b = btn[k], bw = b.offsetWidth; let [x, y] = n[k]; x = clamp(x - 17, 8, W - bw - 8); y = clamp(y - 22, 70, innerHeight - alt); b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } }
     requestAnimationFrame(don);
   }
   requestAnimationFrame(don); setInterval(() => S.simdi(gokSaati()), 60000);
