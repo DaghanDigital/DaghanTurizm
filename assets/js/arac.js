@@ -4,6 +4,7 @@ import * as T from '../vendor/three.min.js';
 import { lerp, clamp, smooth, rbox, box, cyl, M, Batch, canvas } from './geo.js';
 
 export const KIRMIZI = '#C21F30';
+export const DALGA = { value: new T.Vector2(0, 1e6) }; // [merkez, yarıçap]: filonun farları bu daire büyüdükçe yanar
 const YAZI = '"Hepta Slab", Rockwell, Georgia, serif';
 const AMBLEM = new Path2D('M95.38 248.41c-1.75,-6.24 6.1,-11.41 13.44,-18.76 8.61,-8.61 12.42,-15.32 18.69,-12.13 1.71,6.31 -6.07,11.41 -13.45,18.8 -8.57,8.58 -12.47,15.38 -18.68,12.09zm37.8 -37.07c-1.7,-6.34 6.04,-11.39 13.46,-18.81 8.61,-8.61 12.45,-15.35 18.68,-12.09 1.59,5.68 -2.37,7.7 -5.23,10.55l-16.77 16.78c-3.03,3.05 -4.79,6.29 -10.14,3.57zm36.43 -36.44c-1.79,-6.24 6.09,-11.41 13.43,-18.76 8.64,-8.66 12.42,-15.31 18.67,-12.09 1.75,6.24 -6.09,11.41 -13.43,18.76 -8.58,8.58 -12.46,15.37 -18.67,12.09zm39.24 -37.81c-1.75,-6.26 6.1,-11.43 13.44,-18.78 8.61,-8.61 12.45,-15.35 18.68,-12.09 1.77,6.25 -6.09,11.42 -13.43,18.77 -8.57,8.58 -12.49,15.38 -18.69,12.1zm-132.74 -26.5c0,10.14 0.95,15.72 7.43,23.98 14.17,18.07 41.15,12.42 68.94,12.42 -2.1,3.13 -6.87,7.21 -9.81,10.17l-21.42 19.98c-3.69,3.41 -6.64,6.95 -10.33,10.36 -6.23,5.76 -28.27,25.74 -31.22,30.88 -15.1,26.42 6,52.08 26.39,52.08 17.02,0 20.58,-4.23 31.21,-14.47l41.76 -39.6c3.58,-3.59 6.73,-6.02 10.35,-9.63 3.53,-3.54 6.45,-7.47 10.89,-9.81 0,14.38 -1.79,41.01 1.41,52.12 3.57,12.37 16.99,23.54 29.99,23.54 11.78,0 18.69,-1.9 26.59,-9.81 10.16,-10.16 10.52,-22.31 10.52,-37.3l0 -48.53c-0.01,-6.04 0.75,-9.63 0.73,-14.97l-0.01 -48.55c0.11,-19.79 -15.83,-34.25 -30.69,-34.25l-131.32 0c-15.61,0 -31.4,15.8 -31.4,31.4z');
 
@@ -163,10 +164,7 @@ const minibus = {
     const L = s => [[0.012, 0.44], [0.1, 0.44], [0.1, 0.76], [0.012, 0.76]].map(([u, v]) => [(s ? 1 - u : u) * w, v * h]);
     if (isik) { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.fillStyle = '#ff1a24'; for (const s of [0, 1]) { yol(c, L(s), 14); c.save(); c.clip(); c.fillRect(0, 0.44 * h, w, 0.12 * h); c.fillRect(0, 0.68 * h, w, 0.08 * h); c.restore(); } c.fillRect(0.4 * w, 0.025 * h, 0.2 * w, 0.012 * h); return; }
     c.fillStyle = BEYAZ; c.fillRect(0, 0, w, h);
-    c.save(); yol(c, [[0.13 * w, 0.18 * h], [0.87 * w, 0.18 * h], [0.87 * w, 0.52 * h], [0.13 * w, 0.52 * h]], 40); c.fillStyle = '#101114'; c.fill(); c.clip(); // okul taşıtı levhası
-    c.strokeStyle = '#f7c915'; c.lineWidth = 0.045 * h; const m = 0.35 * h;
-    for (const d of [0.075, 0.165, 0.255]) for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, m + s * d * h + s * -0.5 * w * -0.42); c.lineTo(w / 2, m + s * d * h); c.lineTo(w, m + s * d * h + s * 0.5 * w * 0.42); c.stroke(); }
-    c.fillStyle = '#101114'; c.fillRect(0, m - 0.042 * h, w, 0.084 * h); c.fillStyle = '#fff'; c.font = `700 ${0.062 * h}px Archivo, Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('OKUL TAŞITI', w / 2, m + 3); c.restore();
+    c.fillStyle = '#15191c'; for (const q of [0, 1]) { yol(c, [[0.15, 0.2], [0.48, 0.2], [0.48, 0.5], [0.15, 0.5]].map(([u, v]) => [(q ? 1 - u : u) * w, v * h]), 34); c.fill(); }
     marka(c, w / 2, 0.145 * h, 0.075 * h, { amblem: false, hiza: 'center' });
     c.strokeStyle = 'rgba(25,30,36,.6)'; c.lineWidth = 3; c.strokeRect(0.11 * w, 0.05 * h, 0.78 * w, 0.77 * h); c.beginPath(); c.moveTo(w / 2, 0.05 * h); c.lineTo(w / 2, 0.82 * h); c.stroke();
     c.fillStyle = '#2a2d31'; c.fillRect(0, 0.82 * h, w, h); c.fillStyle = '#3a3e43'; c.fillRect(0.1 * w, 0.84 * h, 0.8 * w, 0.03 * h);
@@ -262,8 +260,20 @@ function mekanik() {
   return { guc: guc.build(), aks: aks.build(), kabin: kabin.build(), taban: taban.build() };
 }
 
+function levhaCiz(c, w, h) { // okul taşıtı levhası: yalnız okul durağında takılı
+    c.save(); yol(c, [[0.13 * w, 0.18 * h], [0.87 * w, 0.18 * h], [0.87 * w, 0.52 * h], [0.13 * w, 0.52 * h]], 40); c.fillStyle = '#101114'; c.fill(); c.clip(); // okul taşıtı levhası
+    c.strokeStyle = '#f7c915'; c.lineWidth = 0.045 * h; const m = 0.35 * h;
+    for (const d of [0.075, 0.165, 0.255]) for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, m + s * d * h + s * -0.5 * w * -0.42); c.lineTo(w / 2, m + s * d * h); c.lineTo(w, m + s * d * h + s * 0.5 * w * 0.42); c.stroke(); }
+    c.fillStyle = '#101114'; c.fillRect(0, m - 0.042 * h, w, 0.084 * h); c.fillStyle = '#fff'; c.font = `700 ${0.062 * h}px Archivo, Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('OKUL TAŞITI', w / 2, m + 3); c.restore();
+}
+
 /* ---------- birleştir ---------- */
 const std = o => new T.MeshStandardMaterial({ roughness: 0.32, metalness: 0, ...o });
+export function dalgaKat(mat, son, yer) { // farlar sırayla yanar
+  mat.onBeforeCompile = o => { o.uniforms.dalga = DALGA;
+    o.vertexShader = o.vertexShader.replace('#include <common>', '#include <common>\nvarying float vYol;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 yk = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nyk = instanceMatrix * yk;\n#endif\nvYol = (modelMatrix * yk).x;');
+    o.fragmentShader = o.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vYol; uniform vec2 dalga;').replace(yer, yer + '\nfloat dk = dalga.y - abs(vYol - dalga.x); ' + son); }; mat.customProgramCacheKey = () => 'dalga' + yer;
+}
 const malzemeDeposu = new Map();
 function malzeme(spec, seffaf) { const ad = `${spec.W}${seffaf}`; if (!malzemeDeposu.has(ad)) malzemeDeposu.set(ad, malzemeKur(spec, seffaf)); return malzemeDeposu.get(ad); }
 function malzemeKur(spec, seffaf) {
@@ -276,6 +286,7 @@ function malzemeKur(spec, seffaf) {
     oncam: std({ map: tex(512, 320, (c, w, h) => { c.fillStyle = seffaf ? 'rgba(16,24,29,.62)' : '#141b20'; c.fillRect(0, 0, w, h); c.strokeStyle = '#0a0c0e'; c.lineWidth = 34; c.strokeRect(0, 0, w, h); c.lineWidth = 5; c.strokeStyle = '#08090a'; for (const x of [0.2, 0.58]) { c.beginPath(); c.moveTo(x * w, h * 0.93); c.lineTo((x + 0.24) * w, h * 0.72); c.stroke(); } }), roughness: 0.06, transparent: seffaf }),
     trim: std({ vertexColors: true, roughness: 0.55 }), teker: std({ vertexColors: true, roughness: 0.72 }),
   };
+  if (!seffaf) dalgaKat(m.burun, 'totalEmissiveRadiance *= smoothstep(0., 2., dk) * (1. + 2. * exp(-max(dk, 0.) * .16));', '#include <emissivemap_fragment>');
   for (const a of ['sag', 'sol']) m[a].side = seffaf ? T.DoubleSide : T.FrontSide;
   return m;
 }
@@ -312,11 +323,22 @@ export function* minibusYap() { // ana araç: açılan katmanlarıyla; parça pa
   for (const [ge, ma] of [[g.camSag, m.camSag], [g.camSol, m.camSol], [g.parca.oncam, m.oncam]]) ek('kabuk', ge, ma).renderOrder = 2;
   ek('kabuk', donati(s), m.trim); yield;
   const golge = new T.Mesh(golgeKalibi(s, true), kalipMal); golge.castShadow = true; kat.kabuk.add(golge);
+  // sürgülü kapı: kapalıyken gövdenin parçası; açılırken gövdede yeri boşalır, aynı yüzey kayar
+  const ks = { value: 0 }, kapi = new T.Group(); kapi.visible = false; kat.kabuk.add(kapi);
+  const kes_ = (mat, tut) => { mat.onBeforeCompile = o => { o.uniforms.kapi = ks; o.fragmentShader = o.fragmentShader.replace('#include <common>', '#include <common>\nuniform float kapi;').replace('#include <map_fragment>', `{ vec2 q = abs(vec2(vMapUv.x * ${(s.X1 - s.X0).toFixed(3)} + ${s.X0.toFixed(3)}, vMapUv.y * ${s.H.toFixed(3)}) - vec2(-.11, 1.38)) - vec2(.57, .78); float kd = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .1; if (${tut ? 'kd > 0.' : 'kapi > .001 && kd < 0.'}) discard; }\n#include <map_fragment>`); }; mat.customProgramCacheKey = () => 'kapi' + tut; return mat; };
+  kapi.add(new T.Mesh(g.sag, kes_(m.sag.clone(), true)), new T.Mesh(g.camSag, kes_(m.camSag.clone(), true))); kes_(m.sag, false); kes_(m.camSag, false); kapi.children[1].renderOrder = 2; kapi.children[1].material.depthWrite = true;
+  const eb = new Batch(); eb.add(box(1.3, 0.05, 0.42), '#3b4046', M(-0.11, 0.52, 0.78)).add(box(1.3, 0.34, 0.04), '#1c1f23', M(-0.11, 0.7, 0.58)).add(box(1.24, 0.02, 0.05), '#f0c419', M(-0.11, 0.555, 0.95)).add(box(1.3, 0.05, 0.2), '#22262a', M(-0.11, 2.3, 0.86)); for (const q of [-1, 1]) eb.add(box(0.05, 1.75, 0.2), '#22262a', M(-0.11 + q * 0.655, 1.4, 0.88)); const esik = ek('kabuk', eb.build(), m.trim); esik.visible = false;
+  const kapiAc = v => { ks.value = v; kapi.visible = esik.visible = v > 0.001; kapi.position.set(-1.16 * smooth(0.12, 1, v), 0, 0.075 * smooth(0, 0.22, v)); };
+  // levha yukarı doğru toplanır
+  const lv = { value: 1 }, lm = std({ map: canvas(900, 1040, c => { c.clearRect(0, 0, 900, 1040); levhaCiz(c, 900, 1040); }), alphaTest: 0.5 }); lm.onBeforeCompile = o => { o.uniforms.acik = lv; o.fragmentShader = o.fragmentShader.replace('#include <common>', '#include <common>\nuniform float acik;').replace('#include <map_fragment>', '#include <map_fragment>\nif (vMapUv.y < mix(.83, .47, acik)) discard;'); }; lm.customProgramCacheKey = () => 'levha';
+  const levha = ek('kabuk', g.parca.arka, lm); levha.position.x = -0.02; const levhaTak = v => { lv.value = v; levha.visible = v > 0.01; };
+  // direksiyondaki kaptan
+  const sb = new Batch(); sb.add(rbox(0.24, 0.6, 0.42, 0.1, 1), '#e9ecee', M(1.02, 1.5, -0.5)).add(box(0.02, 0.34, 0.07), KIRMIZI, M(1.145, 1.56, -0.5)).add(new T.SphereGeometry(0.13, 12, 8), '#dba98a', M(1.05, 1.96, -0.5, 0, 0, 0, 1, 1.12, 1)).add(new T.SphereGeometry(0.14, 12, 6, 0, 7, 0, 1.45), '#2a1d16', M(1.02, 1.99, -0.5)); for (const q of [-1, 1]) sb.add(rbox(0.42, 0.1, 0.1, 0.04, 1), '#e9ecee', M(1.24, 1.55, -0.5 + q * 0.2, 0, q * 0.16, -0.08)); const kaptan = new T.Mesh(sb.build(), m.trim); kat.kabin.add(kaptan);
   const met = std({ vertexColors: true, roughness: 0.38, metalness: 0.35 }), ic = std({ vertexColors: true, roughness: 0.8, emissive: '#ffb066', emissiveIntensity: 0 });
   ek('kabin', mk.kabin, ic); ek('taban', mk.taban, met); ek('guc', mk.guc, met); ek('aks', mk.aks, met);
   const tg = tekerGeo(s.tr, s.tw), tk = cyl(s.tr, s.tr, s.tw, 12).rotateX(Math.PI / 2), tekerler = [];
   for (const x of s.teker) for (const z of [1, -1]) { const o = new T.Mesh(tg, m.teker), k = new T.Mesh(tk, kalipMal); k.castShadow = true; o.add(k); o.position.set(x, s.tr, z * (s.W - s.tw / 2 - 0.02)); o.receiveShadow = true; o.userData = { x, z: z * (s.W - s.tw / 2 - 0.02), s: z }; kok.add(o); tekerler.push(o); }
-  return { kok, kat, tekerler, far: m.burun, stop: m.arka, ic, spec: s };
+  return { kok, kat, tekerler, far: m.burun, stop: m.arka, ic, spec: s, kapiAc, levhaTak, kaptan };
 }
 
 const filoDeposu = new Map();

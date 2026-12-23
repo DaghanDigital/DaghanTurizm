@@ -2,7 +2,7 @@
 // Dünya bölümlere ayrılır: her bölüm kendi c aralığında çizilir ve parça parça kurulur.
 import * as T from '../vendor/three.min.js';
 import { lerp, clamp, smooth, rng, rbox, box, cyl, M, Batch, canvas } from './geo.js';
-import { filoYap, dama, KIRMIZI } from './arac.js';
+import { filoYap, dama, dalgaKat, KIRMIZI } from './arac.js';
 
 export const DURAK = [0, 86, 176, 310, 452, 560, 690]; // her bölümün yol üstündeki yeri
 export const YOL = 4.6; // yarı genişlik
@@ -91,7 +91,7 @@ export function insanlar(liste) { // [{ x, z, yon, boy, ust, alt, sac, canta, ba
   mat.onBeforeCompile = s => { s.uniforms.poz = { value: poz }; s.uniforms.hal = { value: hal };
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec2 uz; uniform vec4 poz[${AZAMI}]; uniform vec4 hal[${AZAMI}];`).replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-      int kim = int(uz.x + .5); vec4 PZ = poz[kim], HL = hal[kim]; float uzv = abs(uz.y), piv = uzv > 1.5 ? 1.36 : .78, acı_ = uzv < .5 ? 0. : sign(uz.y) * (uzv > 1.5 ? -.8 : 1.) * sin(HL.x) * HL.y;
+      int kim = int(uz.x + .5); vec4 PZ = poz[kim], HL = hal[kim]; float uzv = abs(uz.y), piv = uzv > 1.5 ? 1.36 : .78, acı_ = uzv < .5 ? 0. : sign(uz.y) * (uzv > 1.5 ? -.8 : 1.) * sin(HL.x) * HL.y + (uz.y > 1.5 ? HL.w : 0.);
       float ka = cos(acı_), sa = sin(acı_), ky = cos(PZ.z), sy = sin(PZ.z);
       objectNormal.xy = vec2(ka * objectNormal.x - sa * objectNormal.y, sa * objectNormal.x + ka * objectNormal.y); objectNormal.xz = vec2(ky * objectNormal.x + sy * objectNormal.z, -sy * objectNormal.x + ky * objectNormal.z);`.replaceAll('acı_', 'aci')).replace('#include <begin_vertex>', `vec3 transformed = position; transformed.y -= piv;
       transformed.xy = vec2(ka * transformed.x - sa * transformed.y, sa * transformed.x + ka * transformed.y); transformed.y += piv + abs(sin(HL.x)) * HL.y * .05;
@@ -101,7 +101,7 @@ export function insanlar(liste) { // [{ x, z, yon, boy, ust, alt, sac, canta, ba
   const golge = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: golgeDoku(), transparent: true, depthWrite: false, opacity: 0.5 }), liste.length); golge.frustumCulled = false; golge.renderOrder = 1; kok.add(golge);
   const yaz = () => { liste.forEach((_, i) => { const p = poz[i], y = hal[i].z; golge.setMatrixAt(i, M(p.x, y + 0.02, p.y, 0, 0, 0, 0.95 * p.w, 1, 0.8 * p.w)); }); golge.instanceMatrix.needsUpdate = true; };
   liste.forEach((k, i) => { poz[i].set(k.x, k.z, k.yon, k.boy ?? 1); hal[i].set(1.57, i % 2 ? 0.16 : -0.1, k.y ?? 0.17, 0); }); yaz();
-  return { kok, poz, hal, yaz, n: liste.length };
+  return { kok, poz, hal, yaz, n: liste.length, ilk: liste.map(k => [k.x, k.z, k.yon]) };
 }
 
 /* ---------- yapılar ---------- */
@@ -152,9 +152,9 @@ export function dunyaKur() {
     const s = new Batch(), isik = new Batch(), dk = new Batch(); fabrika(s, isik, 84, -44, 5, 9, '#dfe3e4'); fabrika(s, isik, 142, -58, 4, 10, '#c9cfd2'); baca(s, 57, -46, 30); baca(s, 64, -54, 23); fabrika(s, isik, 22, -74, 4, 9, '#cfccc4'); yield;
     for (let i = 0; i < 3; i++) s.add(cyl(3.2, 3.2, 9, 18), '#e6e8e6', M(108.5, 4.5, -34 - i * 7.4)).add(new T.SphereGeometry(3.2, 18, 6, 0, 7, 0, 1.57), '#d3d7d6', M(108.5, 9, -34 - i * 7.4, 0, 0, 0, 1, 0.35, 1));
     koy(g, s); koy(g, isik, { mat: isikMat, alir: false }); yield;
-    const x = 93.5, z = YOL + 2.6; for (const q of [-1, 1]) dk.add(cyl(0.05, 0.05, 2.5, 8), '#2f353b', M(x + q * 1.8, 1.4, z + 0.55)).add(cyl(0.05, 0.05, 2.5, 8), '#2f353b', M(x + q * 1.8, 1.4, z - 0.5));
+    const x = 94.4, z = YOL + 2.6; for (const q of [-1, 1]) dk.add(cyl(0.05, 0.05, 2.5, 8), '#2f353b', M(x + q * 1.8, 1.4, z + 0.55)).add(cyl(0.05, 0.05, 2.5, 8), '#2f353b', M(x + q * 1.8, 1.4, z - 0.5));
     dk.add(rbox(4.2, 0.1, 1.6, 0.04), KIRMIZI, M(x, 2.7, z)).add(rbox(2.6, 0.07, 0.4, 0.03), '#8a5b3c', M(x, 0.62, z + 0.4)).add(box(0.06, 0.45, 0.3), '#2f353b', M(x - 1, 0.38, z + 0.4)).add(box(0.06, 0.45, 0.3), '#2f353b', M(x + 1, 0.38, z + 0.4)); koy(g, dk, { golge: true });
-    const is = ['#2f5d8c', '#e0872b', '#3e4a57', '#2f5d8c', '#7a2f36', '#46604f']; D.isciler = insanlar([[x - 2.7, z - 1.2, 0.4], [x - 3.4, z - 0.7, 0.2], [x - 1.2, z - 1.1, 1.3], [x - 0.4, z - 0.7, 1.6], [x + 0.9, z - 1.15, 1.4], [x + 2.3, z - 0.9, 1.9]].map(([x, z, yon], i) => ({ x, z, yon, ust: is[i], bas: i % 3 === 1 ? '#f2c230' : null, sac: i % 2 ? '#1f1712' : '#4a3222' }))); g.add(D.isciler.kok);
+    const is = ['#2f5d8c', '#e0872b', '#3e4a57', '#2f5d8c', '#7a2f36', '#46604f']; D.isciler = insanlar([[x - 3.3, z - 1.2, 2.9], [x - 2.6, z - 0.8, 3.0], [x - 1.2, z - 1.1, 1.3], [x - 0.4, z - 0.7, 1.6], [x + 0.9, z - 1.15, 1.4], [x + 2.3, z - 0.9, 1.9]].map(([x, z, yon], i) => ({ x, z, yon, ust: is[i], bas: i % 3 === 1 ? '#f2c230' : null, sac: i % 2 ? '#1f1712' : '#4a3222' }))); g.add(D.isciler.kok);
     camlar(g, 5, [[120, 142, 6, -15, 3]]);
   });
 
@@ -168,7 +168,7 @@ export function dunyaKur() {
     sabit.add(cyl(0.06, 0.08, 9, 8), '#d9dcdd', M(207, 4.5, -11)); const bayrak = new T.Mesh(new T.PlaneGeometry(2.7, 1.8, 14, 6), new T.MeshLambertMaterial({ side: T.DoubleSide, map: canvas(270, 180, (c) => { c.fillStyle = '#E30A17'; c.fillRect(0, 0, 270, 180); c.fillStyle = '#fff'; c.beginPath(); c.arc(90, 90, 45, 0, 7); c.fill(); c.fillStyle = '#E30A17'; c.beginPath(); c.arc(101.25, 90, 36, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); for (let i = 0; i < 5; i++) { const a = Math.PI + (i * 4 * Math.PI) / 5; c.lineTo(150 + 22.5 * Math.cos(a), 90 + 22.5 * Math.sin(a)); } c.fill(); }) }));
     bayrak.position.set(208.4, 7.9, -11); g.add(bayrak); don.push(t => { if (!g.visible) return; const p = bayrak.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 2.4 - t * 4) * 0.12 * (p.getX(i) / 2.7 + 0.5)); p.needsUpdate = true; });
     koy(g, sabit, { golge: true }); yield; koy(g, isik, { mat: isikMat, alir: false });
-    const cz = YOL + 1.5; D.ogrenciler = insanlar([[181.2, cz, 2.6, '#c9372c', '#2b6cb0'], [182.2, cz + 0.6, 2.9, '#2b6cb0', '#e0a52b'], [183.4, cz + 0.1, 3.3, '#3a7d5b', '#c9372c'], [184.3, cz + 0.9, 3.0, '#e0a52b', '#5b3f8c'], [180.1, cz + 0.8, 0.3, '#e8e14a', null]].map(([x, z, yon, ust, canta], i) => ({ x, z, yon, ust, canta, boy: i < 4 ? 0.7 + (i % 2) * 0.06 : 1, alt: i < 4 ? '#37404c' : '#2b3440', sac: '#3a2418' }))); g.add(D.ogrenciler.kok); // sonuncusu rehber personel
+    const cz = YOL + 1.5; D.ogrenciler = insanlar([[180.3, cz + 0.2, 0.2, '#c9372c', '#2b6cb0'], [179.6, cz + 0.95, 0.5, '#2b6cb0', '#e0a52b'], [178.8, cz + 0.05, 2.9, '#3a7d5b', '#c9372c'], [178.0, cz + 0.95, 0.3, '#e0a52b', '#5b3f8c'], [176.7, cz - 0.5, -0.5, '#e8e14a', null]].map(([x, z, yon, ust, canta], i) => ({ x, z, yon, ust, canta, boy: i < 4 ? 0.7 + (i % 2) * 0.06 : 1, alt: i < 4 ? '#37404c' : '#2b3440', sac: '#3a2418' }))); g.add(D.ogrenciler.kok); // sonuncusu rehber personel
     camlar(g, 8, [[205, 240, 11, -24, 14]]);
   });
 
@@ -186,7 +186,7 @@ export function dunyaKur() {
     const tb = new T.Mesh(new T.PlaneGeometry(6.4, 2.75), new T.MeshLambertMaterial({ map: tabela })); tb.position.set(338, 5.3, YOL + 4.6); tb.rotation.y = -Math.PI / 2; g.add(tb); for (const s of [-2.2, 2.2]) sabit.add(cyl(0.09, 0.09, 7, 8), '#9aa1a6', M(338.12, 3.4, YOL + 4.6 + s)); sabit.add(box(0.06, 2.8, 6.5), '#8a9197', M(338.06, 5.3, YOL + 4.6));
     for (let x = 214; x < 424; x += 4) for (const s of [1, -1]) if (x % 8 === 6) sabit.add(box(0.12, 0.85, 0.12), '#f3f3ef', M(x, 0.42, s * (YOL + 1))).add(box(0.13, 0.14, 0.13), KIRMIZI, M(x, 0.72, s * (YOL + 1)));
 
-    koy(g, sabit); yield; camlar(g, 6, [[392, 428, 7, -30, 9]]); yield; filo(g, [[329, 2.3, 0]], [[346, -2.3, Math.PI]]);
+    koy(g, sabit); yield; camlar(g, 6, [[392, 428, 7, -30, 9]]); yield; D.yoldas = [new T.Group(), new T.Group()]; g.add(...D.yoldas); filo(D.yoldas[0], [[329, 2.3, 0]]); filo(D.yoldas[1], [], [[346, -2.3, Math.PI]]);
   });
 
   /* 4: atölye (önü açık kesit) */
@@ -218,7 +218,7 @@ export function dunyaKur() {
   for (const q of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(q > 0 ? 5 : 5, 0.946), levha); m.position.set(A + q * (aw / 2 + 0.24), q > 0 ? 6.9 : 7.1, q > 0 ? -7.8 : 0.8); m.rotation.y = (q * Math.PI) / 2; m.scale.setScalar(q > 0 ? 1.1 : 1.9); g.add(m); }
   new T.TextureLoader().load(new URL('../../logo.svg', import.meta.url).href, t => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; levha.map = t; });
 
-    D.ustalar = insanlar([[A - 6.6, -4.4, 0.3], [A + 6.8, -4.0, 2.8]].map(([x, z, yon]) => ({ x, z, yon, y: 0.05, ust: '#22406e', alt: '#22406e', sac: '#1f1712' }))); g.add(D.ustalar.kok);
+    D.ustalar = insanlar([[A - 7.0, az0 + 1.75, 1.57], [A + 6.6, -3.6, 2.4]].map(([x, z, yon]) => ({ x, z, yon, y: 0.05, ust: '#22406e', alt: '#22406e', sac: '#1f1712' }))); g.add(D.ustalar.kok);
     Object.assign(D, { cati, lift, kolon });
   });
 
@@ -227,10 +227,12 @@ export function dunyaKur() {
   const F = DURAK[5]; const ft = new T.Mesh(new T.PlaneGeometry(112, 44).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: '#7b8087' })); ft.position.set(F - 14, 0.035, 0); ft.receiveShadow = true; g.add(ft);
   const cizgi = new Batch(); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) cizgi.add(box(7.4, 0.01, 0.12), '#e9ebe8', M(F - 9.6 - i * 6.4, 0.05, s * (9.6), 0, -s * 0.62)); const cm = new T.Mesh(cizgi.build(), lam()); g.add(cm);
     yield; const mb = [], ob = []; for (let i = 0; i < 6; i++) { mb.push([F - 6 - i * 6.4, 8.8, 0.62]); ob.push([F - 7.5 - i * 7.4, -10, -0.62]); } for (let i = 0; i < 3; i++) mb.push([F - 12 - i * 11, 0, 0]); filo(g, mb, ob);
+    const pr = new T.InstancedMesh(new T.PlaneGeometry(1.7, 1.7).rotateY(Math.PI / 2), new T.MeshBasicMaterial({ map: parilti('255,238,205'), transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }), (mb.length + ob.length) * 2); let n = 0;
+    for (const [l, px, py, pz] of [[mb, 3.1, 0.98, 0.7], [ob, 5.35, 0.98, 0.95]]) for (const [x, z, y] of l) for (const s of [1, -1]) pr.setMatrixAt(n++, M(x, 0, z, 0, y).multiply(M(px, py, s * pz))); pr.computeBoundingSphere(); dalgaKat(pr.material, 'gl_FragColor.rgb *= smoothstep(0., 2., dk) * (.55 + 1.6 * exp(-max(dk, 0.) * .16));', '#include <opaque_fragment>'); g.add(pr); D.pirilti = pr.material;
   });
 
   /* 6: yine çamlı sokak */
-  grup('son', 5.3, 7.1, function* (g) { camlar(g, 22, [[634, 760, 5.4, -11, 2], [634, 760, 6.5, -17, 4], [634, 770, 9, -27, 9], [706, 770, 8, 12.5, 2]]); yield; lambalar(g, 608, 800); yield; filo(g, [[678, 2.3, 0]], [[664, 2.3, 0]]); });
+  grup('son', 5.3, 7.1, function* (g) { camlar(g, 22, [[634, 760, 5.4, -11, 2], [634, 760, 6.5, -17, 4], [634, 770, 9, -27, 9], [706, 770, 8, 12.5, 2]]); yield; lambalar(g, 608, 800); yield; filo(g, [[677, -2.3, Math.PI]]); });
   return D;
 }
 function boruKol() { return new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(0, 7.3, 0), new T.Vector3(0, 7.75, 0.6), new T.Vector3(0, 7.8, 1.8)]), 6, 0.05, 5); }

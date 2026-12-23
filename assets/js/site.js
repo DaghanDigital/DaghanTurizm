@@ -47,7 +47,7 @@ function mesaj() {
   else m += g('konu') ? `${g('konu')[0].toLocaleUpperCase('tr')}${g('konu').slice(1)} hakkında bilgi istiyorum.` : 'Bilgi almak istiyorum.';
   $('#gonder').href = `https://wa.me/905418624880?text=${encodeURIComponent(m + '\n(daghanturizm.com üzerinden)')}`;
 }
-$('#secim').addEventListener('change', e => { hizmet = e.target.value; cumleKur(); });
+$('#secim').addEventListener('change', e => { hizmet = e.target.value; cumleKur(); const s = $('#cumle'); s.classList.remove('yeni'); void s.offsetWidth; s.classList.add('yeni'); });
 $('#cumle').addEventListener('input', e => { deger[e.target.name] = e.target.value; boyla(e.target); mesaj(); });
 $('#form').addEventListener('submit', e => { e.preventDefault(); $('#gonder').click(); });
 let onDert = ''; const hizmetSec = (h, dert) => { hizmet = h; if (dert && (!deger.dert || deger.dert === onDert)) deger.dert = onDert = dert; $$('#secim input').forEach(i => (i.checked = i.value === h)); cumleKur(); };
@@ -56,11 +56,12 @@ cumleKur();
 
 $('#kopyala').addEventListener('click', async e => {
   const b = e.currentTarget, t = 'Dağhan Tur, 75. Yıl Mah. Tornacılar Sitesi, Uşak Sokak, K Blok No: 13, Odunpazarı / Eskişehir';
-  try { await navigator.clipboard.writeText(t); b.textContent = 'Adres kopyalandı'; } catch { b.textContent = 'Kopyalanamadı'; } setTimeout(() => (b.textContent = 'Adresi kopyala'), 2500);
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Adres kopyalandı'; tik(); } catch { b.textContent = 'Kopyalanamadı'; } setTimeout(() => (b.textContent = 'Adresi kopyala'), 2500);
 });
 
 /* ---------- korna ---------- */
-let ses; function dut() { try { ses ??= new (window.AudioContext || window.webkitAudioContext)(); ses.resume(); const t = ses.currentTime, g = ses.createGain(), f = ses.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1900; g.connect(f).connect(ses.destination); g.gain.setValueAtTime(0, t);
+const tik = () => { if (!az.matches) try { navigator.vibrate?.(8); } catch { /* titreşim yoksa sessiz */ } };
+let ses; function dut() { tik(); try { ses ??= new (window.AudioContext || window.webkitAudioContext)(); ses.resume(); const t = ses.currentTime, g = ses.createGain(), f = ses.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1900; g.connect(f).connect(ses.destination); g.gain.setValueAtTime(0, t);
   for (const [a, b] of [[0, 0.13], [0.2, 0.5]]) { g.gain.linearRampToValueAtTime(0.16, t + a + 0.015); g.gain.setValueAtTime(0.16, t + b - 0.03); g.gain.linearRampToValueAtTime(0, t + b); }
   for (const h of [349, 440]) { const o = ses.createOscillator(); o.type = 'sawtooth'; o.frequency.value = h; o.connect(g); o.start(t); o.stop(t + 0.6); } } catch { /* ses yoksa yalnız farlar yanar */ } }
 
@@ -75,7 +76,7 @@ let S = null;
 const ipucu = $('.ipucu');
 function gorunurluk(c) { // metinler yalnız kendi durağında görünür; biri çıkarken sıradaki gelir
   const p = clamp((0.09 - c) / 0.06); ipucu.style.opacity = p; ipucu.style.visibility = p ? '' : 'hidden';
-  metin.forEach((m, i) => { const f = c - i, son = i === 0 ? 0.88 : i === 4 ? 0.94 : 0.92, o = (i === 0 ? 1 : clamp((f + 0.1) / 0.07)) * (i === 6 ? 1 : clamp((son - f) / 0.09)); m.style.opacity = o; m.style.visibility = o < 0.01 ? 'hidden' : ''; });
+  metin.forEach((m, i) => { const f = c - i, son = i === 0 ? 0.88 : i === 4 ? 0.94 : 0.92, o = (i === 0 ? 1 : clamp((f + 0.1) / 0.07)) * (i === 6 ? 1 : clamp((son - f) / 0.09)); m.style.opacity = o; if (!az.matches) m.style.transform = o > 0.999 ? '' : `translateY(${((1 - o) * (f < 0.5 ? 18 : -18)).toFixed(1)}px)`; m.style.visibility = o < 0.01 ? 'hidden' : ''; });
 }
 /* tek dokunuşla geçiş: uzaktaki durağa yolu sardırmadan, yumuşak bir geçişle varır */
 async function git(el) {
@@ -112,7 +113,7 @@ async function basla() {
   olcul(); S.simdi(qs.has('saat') ? +qs.get('saat') : gokSaati());
   const nk = $('#noktalar'), saatEl = $('#saat'), li = $$('#parcalar li'), btn = {};
   li.forEach(l => { l.insertAdjacentHTML('beforeend', `<a class="dugme kirmizi" href="#teklif" data-hizmet="arac" data-dert="${l.dataset.dert}">Randevu al</a>`); const b = document.createElement('button'); b.type = 'button'; b.textContent = l.dataset.ad; b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', () => sec(secili === l.dataset.p ? null : l.dataset.p)); nk.append(b); btn[l.dataset.p] = b; });
-  let secili = null; function sec(p) { secili = p; S.sec(p); kokEl.classList.toggle('secildi', !!p); li.forEach(l => l.classList.toggle('secili', l.dataset.p === p)); for (const k in btn) btn[k].setAttribute('aria-pressed', k === p); }
+  let secili = null; function sec(p) { secili = p; if (p) tik(); S.sec(p); kokEl.classList.toggle('secildi', !!p); li.forEach(l => l.classList.toggle('secili', l.dataset.p === p)); for (const k in btn) btn[k].setAttribute('aria-pressed', k === p); }
   $('#korna').addEventListener('click', () => { S.korna(); dut(); });
   $('#yolculuk').addEventListener('click', e => { if (!e.target.closest('a,button,li') && S.aracta(e.clientX, e.clientY)) { S.korna(); dut(); } });
   let once = 0, durakC = -1, durakT = 0, atla = false, sonC = -1, w0 = 0, bekle = false;
@@ -122,7 +123,7 @@ async function basla() {
   function don(ms) {
     if (!icinde) { bekle = true; return; }
     let c = konum(); if (Math.abs(c - durakC) > 1e-5) { durakC = c; durakT = ms; }
-    const duruyor = ms - durakT > 2500; if (duruyor && (atla = !atla)) { requestAnimationFrame(don); return; } // beklerken yarı hız: pil dostu
+    const duruyor = ms - durakT > 2500 && !S.canlanan; if (duruyor && (atla = !atla)) { requestAnimationFrame(don); return; } // beklerken yarı hız: pil dostu
     const dt = once ? (ms - once) / 1000 : 0.016; once = ms; if (az.matches) c = Math.floor(c) + (c >= 4 && c < 5 ? c % 1 < 0.1 ? 0 : 0.5 : 0.3);
     S.hedef(c); const s = S.kare(dt, ms / 1000, duruyor), g = S.c;
     gorunurluk(az.matches ? konum() : g); if (Math.abs(g - sonC) > 1e-4) { saatEl.textContent = g > 5.96 ? yaz(eskisehir().s) : yaz(Math.round(s * 12) / 12); sonC = g; }

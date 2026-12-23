@@ -15,7 +15,6 @@ a{color:inherit}
 .atla:focus{top:12px}
 
 .dugme{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border:0;border-radius:10px;font:600 17px/1 Archivo,system-ui,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .2s,transform .2s}
-.dugme:active{transform:scale(.97)}
 .kirmizi{background:var(--kirmizi);color:#fff}.kirmizi:hover{background:var(--koyu)}
 .siyah{background:var(--asfalt);color:#fff}.siyah:hover{background:#000}
 .beyaz{background:#fff;color:var(--kirmizi)}.beyaz:hover{background:#ffe9eb}
@@ -59,7 +58,7 @@ a{color:inherit}
 .metin .eylem{margin-top:20px}
 .uclu{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:20px;max-width:520px}
 .uclu a{display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:88px;padding:12px 10px 11px 12px;border-radius:12px;background:#fff;color:var(--mur);font:600 16px/1.18 Archivo,system-ui,sans-serif;text-decoration:none;word-spacing:100vw;transition:transform .2s,background-color .2s}
-.uclu a:hover{background:#ffe9eb}.uclu a:active{transform:scale(.96)}
+.uclu a:hover{background:#ffe9eb}
 svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .uclu svg{width:26px;height:26px;color:var(--kirmizi)}
 .ipucu span{background:rgba(16,19,26,.78);padding:11px 16px;border-radius:10px}
@@ -114,6 +113,17 @@ figcaption{margin-top:10px;font-size:16px}
 .soz{background:var(--asfalt);color:#fff;padding:0 var(--kenar) clamp(56px,7vw,96px);font:700 clamp(24px,3.4vw,40px)/1.2 var(--slab);letter-spacing:0;text-wrap:balance}
 @media(min-width:860px){#hizmetler{grid-template-columns:1fr 1fr}.onar::before{left:-20px;right:auto;top:0;bottom:0;width:40px;height:auto;background-size:40px 40px}.onar{padding-left:calc(var(--kenar) + 20px)}.soz{grid-column:1/-1;background:#0c0c0e;padding:clamp(40px,5vw,72px) var(--kenar);text-align:center}}
 
+/* sorular */
+#sorular{padding:clamp(56px,8vw,112px) var(--kenar);display:grid;gap:clamp(22px,4vw,64px)}
+#sorular h2{font-size:clamp(32px,6vw,58px)}
+details{border-top:2px solid var(--mur);interpolate-size:allow-keywords}details:last-child{border-bottom:2px solid var(--mur)}
+summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:13px 0;font:700 clamp(19px,5vw,23px)/1.25 var(--slab);cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:18px;height:18px;margin-right:4px;background:linear-gradient(var(--kirmizi),var(--kirmizi)) 50%/18px 3px no-repeat,linear-gradient(var(--kirmizi),var(--kirmizi)) 50%/3px 18px no-repeat;transition:transform .3s}
+[open]>summary::after{transform:rotate(45deg)}
+details p{padding:0 40px 18px 0;font-size:18px;max-width:36em}details a{font-weight:600;white-space:nowrap}
+details::details-content{height:0;overflow:clip;transition:height .3s ease-out,content-visibility .3s allow-discrete}details[open]::details-content{height:auto}
+@media(min-width:900px){#sorular{grid-template-columns:1fr 1.35fr}}
+
 /* teklif */
 #teklif{background:var(--kirmizi);color:#fff;padding:clamp(64px,9vw,128px) var(--kenar)}
 #form{max-width:1060px;margin:auto}
@@ -154,6 +164,19 @@ footer img{width:150px}
 .durgun #noktalar{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-end;padding:0 16px 210px}
 .durgun #noktalar button{position:static}
 @media(min-width:760px){.durgun #noktalar{padding:0 var(--kenar) calc(12svh + 170px);max-width:52vw}}
+/* dokununca kısa, sakin bir karşılık: hızlı basılır, yumuşak bırakılır */
+a,button,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.dugme,.uclu a,.ipucu button,fieldset label{transition:transform .32s cubic-bezier(.2,1.5,.4,1),background-color .2s,color .2s,border-color .2s}
+.dugme:active,.uclu a:active,.ipucu button:active,fieldset label:active{transform:scale(.95);transition-duration:.07s,.1s,.1s,.1s}
+#altcubuk svg{transition:transform .32s cubic-bezier(.2,1.5,.4,1)}#altcubuk a:active svg{transform:scale(.84);transition-duration:.07s}
+@media(prefers-reduced-motion:no-preference){
+fieldset label:has(:checked){animation:sec .3s cubic-bezier(.2,1.5,.4,1)}@keyframes sec{from{transform:scale(.94)}}
+#cumle.yeni{animation:gel .35s ease-out}@keyframes gel{from{opacity:.2;transform:translateY(8px)}}
+#cumle input{transition:background-color .2s,color .2s,border-color .2s}
+#noktalar.acik button::before{animation:nokta 2.4s ease-out 3}@keyframes nokta{0%{box-shadow:0 0 0 0 rgba(194,31,48,.5)}60%,to{box-shadow:0 0 0 11px rgba(194,31,48,0)}}
+.secildi #noktalar button::before{animation:none}
+@supports(animation-timeline:view()){figure,.yari li,.soz,#sorular details{animation:cik linear both;animation-timeline:view();animation-range:entry 0% entry 55%}@keyframes cik{from{opacity:.25;transform:translateY(26px)}}}
+}
 @media(prefers-reduced-motion:reduce){*,::before{transition:none!important;scroll-behavior:auto!important}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 /* uzak yere tek dokunuşta geçiş */
