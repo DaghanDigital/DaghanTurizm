@@ -79,7 +79,7 @@ function gorunurluk(c) { // metinler yalnız kendi durağında görünür; biri 
 }
 /* tek dokunuşla geçiş: uzaktaki durağa yolu sardırmadan, yumuşak bir geçişle varır */
 function git(el) {
-  const y0 = scrollY, pay = parseFloat(getComputedStyle(el).scrollMarginTop) || 0, y = Math.max(0, el.getBoundingClientRect().top + y0 - 76 - pay);
+  const y0 = scrollY, pay = parseFloat(getComputedStyle(el).scrollMarginTop) || 0, y = Math.max(0, el.getBoundingClientRect().top + y0 - $('#ust').offsetHeight + 1 - pay);
   const var_ = () => { scrollTo({ top: y, behavior: 'instant' }); olcul(); cubuk(); if (S) { const c = konum(); S.atla(c); gorunurluk(c); S.kare(0.001, performance.now() / 1000); } };
   if (Math.abs(y - y0) < innerHeight * 1.2) scrollTo({ top: y, behavior: az.matches ? 'instant' : 'smooth' }); else if (document.startViewTransition && !az.matches) document.startViewTransition(var_); else var_();
 }
