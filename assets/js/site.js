@@ -81,7 +81,7 @@ function gorunurluk(c) { // metinler yalnız kendi durağında görünür; biri 
 async function git(el) {
   const y0 = scrollY, pay = parseFloat(getComputedStyle(el).scrollMarginTop) || 0, y = Math.max(0, el.getBoundingClientRect().top + y0 - $('#ust').offsetHeight + 1 - pay);
   const var_ = () => { scrollTo({ top: y, behavior: 'instant' }); olcul(); cubuk(); if (S) { const c = konum(); S.atla(c); gorunurluk(c); S.kare(0.001, performance.now() / 1000); } };
-  if (Math.abs(y - y0) < innerHeight * 1.2) scrollTo({ top: y, behavior: az.matches ? 'instant' : 'smooth' }); else { const c = konumDan(y); if (S?.hazirla) await Promise.race([S.hazirla(c), bekle(900)]); if (document.startViewTransition && !az.matches) document.startViewTransition(var_); else var_(); }
+  if (Math.abs(y - y0) < innerHeight * 1.2) scrollTo({ top: y, behavior: az.matches ? 'instant' : 'smooth' }); else { const c = konumDan(y); if (S?.hazirla) await Promise.race([S.hazirla(c), sure(900)]); if (document.startViewTransition && !az.matches) document.startViewTransition(var_); else var_(); }
 }
 addEventListener('click', e => {
   const a = e.target.closest?.('a[href^="#"]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return; if (a.hash === '#olcum') { e.preventDefault(); olcumEkrani(); return; } const el = document.getElementById(a.hash.slice(1)); if (!el) return;
@@ -97,7 +97,7 @@ function kademe() {
   if (!matchMedia('(pointer:coarse)').matches) return 'guclu';
   return /Apple|Adreno \(TM\) (6[5-9]\d|7[3-9]\d|8\d\d)|Mali-G(7[1-9]|6[15]\d|7[12]\d)|Immortalis|Xclipse/i.test(ad) && !(navigator.deviceMemory < 4) ? 'guclu' : 'orta';
 }
-const bekle = ms => new Promise(r => setTimeout(r, ms));
+const sure = ms => new Promise(r => setTimeout(r, ms));
 let S3 = null, yed = null;
 async function yedekAc() { yed ??= (await import('./yedek.js')).yedekKur($('#pencere')); yed.boyut(); yed.simdi(gokSaati()); yed.hedef(konum()); S = yed; kokEl.classList.add('durgun'); return yed; }
 function olay(ad) { // sahne haber verir: ekran kartı bağlamı koptu, geri geldi ya da cihaz yetişemiyor
@@ -105,7 +105,7 @@ function olay(ad) { // sahne haber verir: ekran kartı bağlamı koptu, geri gel
 }
 async function basla() {
   olcul(); if (qs.has('p')) { const p = +qs.get('p'), i = Math.floor(p); scrollTo({ top: kutu[i][0] + (p - i) * kutu[i][1], behavior: 'instant' }); }
-  const k = qs.get('kademe') || kademe(), afis = getComputedStyle($('#pencere')).backgroundImage.match(/url\("?(.+?)"?\)/)?.[1]; if (afis) { const a = new Image(); a.src = afis; await Promise.race([a.decode?.().catch(() => {}), bekle(1500)]); } // önce ilk resim, sonra sahne
+  const k = qs.get('kademe') || kademe(), afis = getComputedStyle($('#pencere')).backgroundImage.match(/url\("?(.+?)"?\)/)?.[1]; if (afis) { const a = new Image(); a.src = afis; await Promise.race([a.decode?.().catch(() => {}), sure(1500)]); } // önce ilk resim, sonra sahne
   try { if (k === 'kare') throw 0; const { sahneKur } = await import('./sahne.js'); S = S3 = await sahneKur($('#sahne'), { azHareket: az.matches, kademe: k, baslangic: az.matches ? 0 : konum(), telefon: matchMedia('(pointer:coarse)').matches, olay }); }
   catch (e) { if (e) console.warn('3B sahne açılamadı, durağan karelere geçildi', e); await yedekAc(); }
   kokEl.classList.add('canli'); if (S3) { performance.mark?.('3b-hazir'); setTimeout(() => S3?.hepsi(), 500); }
