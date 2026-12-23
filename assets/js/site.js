@@ -85,7 +85,7 @@ async function git(el) {
   if (Math.abs(y - y0) < innerHeight * 1.2) scrollTo({ top: y, behavior: az.matches ? 'instant' : 'smooth' }); else { const c = konumDan(y); if (S?.hazirla) await Promise.race([S.hazirla(c), sure(900)]); if (document.startViewTransition && !az.matches) document.startViewTransition(var_); else var_(); }
 }
 addEventListener('click', e => {
-  const a = e.target.closest?.('a[href^="#"]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return; if (a.hash === '#olcum') { e.preventDefault(); olcumEkrani(); return; } const el = document.getElementById(a.hash.slice(1)); if (!el) return;
+  const a = e.target.closest?.('a[href^="#"]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return; const el = document.getElementById(a.hash.slice(1)); if (!el) return;
   if (a.dataset.hizmet) hizmetSec(a.dataset.hizmet, a.dataset.dert); e.preventDefault(); try { if (location.hash !== a.hash) history.pushState(null, '', a.hash); } catch { /* adres çubuğu değişmese de olur */ }
   git(el); if (a.classList.contains('atla')) { el.tabIndex = -1; el.focus({ preventScroll: true }); }
 });
@@ -134,6 +134,4 @@ async function basla() {
   }
   requestAnimationFrame(don); setInterval(() => S.simdi(gokSaati()), 60000);
 }
-const olcumEkrani = () => import('./olcum.js').then(m => m.olcumAc({ sahne: () => S, konum })), olcumBak = () => { if (location.hash === '#olcum') olcumEkrani(); };
-addEventListener('hashchange', olcumBak); olcumBak(); // yalnız adresin sonuna #olcum yazınca açılır
 olcul(); cubuk(); gorunurluk(konum()); basla();
