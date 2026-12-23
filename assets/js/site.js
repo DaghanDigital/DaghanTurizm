@@ -28,11 +28,11 @@ function saatiYaz() {
 saatiYaz(); setInterval(saatiYaz, 20000);
 
 /* ---------- teklif cümlesi ---------- */
-const HIZMET = { okul: ['Okul servisi', 't'], personel: ['Personel servisi', 't'], vip: ['VIP transfer ve gezi', 't'], tir: ['Tır ve ağır vasıta', 'a', 'tırım'], minibus: ['Minibüs bakımı', 'a', 'minibüsüm'], binek: ['Otomobil bakımı', 'a', 'otomobilim'], diger: ['Başka bir şey', 'd'] };
+const HIZMET = { okul: ['Okul servisi', 't'], personel: ['Personel servisi', 't'], vip: ['VIP transfer ve gezi', 't'], tir: ['Tır ve ağır vasıta', 'a', 'tırım'], minibus: ['Minibüs bakımı', 'a', 'minibüsüm'], binek: ['Otomobil bakımı', 'a', 'otomobilim'], diger: ['Başka bir şey', 'd'], arac: ['Araç bakımı', 'a', 'aracım'] }; // arac: düğmesi yok, atölyeden gelen ziyaretçi türünü sonra seçebilir
 const alan = (id, ornek, etiket, tip = 'text') => `<input id="a-${id}" name="${id}" type="${tip}" ${tip === 'number' ? 'inputmode="numeric" min="1"' : ''} placeholder="${ornek}" aria-label="${etiket}" autocomplete="${id === 'ad' ? 'name' : 'off'}" size="${ornek.length}">`;
 const deger = {};
 let hizmet = 'okul';
-$('#secim').insertAdjacentHTML('beforeend', Object.entries(HIZMET).map(([k, v]) => `<label><input type="radio" name="hizmet" value="${k}" ${k === hizmet ? 'checked' : ''}>${v[0]}</label>`).join(''));
+$('#secim').insertAdjacentHTML('beforeend', Object.entries(HIZMET).filter(([k]) => k !== 'arac').map(([k, v]) => `<label><input type="radio" name="hizmet" value="${k}" ${k === hizmet ? 'checked' : ''}>${v[0]}</label>`).join(''));
 function cumleKur() {
   const [ad, tur, arac] = HIZMET[hizmet], bas = `Merhaba, ben ${alan('ad', 'adınız', 'Adınız')}. `;
   $('#cumle').innerHTML = bas + (tur === 't' ? `${alan('kisi', 'kaç', 'Kişi sayısı', 'number')} kişi için ${alan('nereden', 'nereden', 'Nereden')} ile ${alan('nereye', 'nereye', 'Nereye')} arasında ${ad.toLocaleLowerCase('tr').replace('vıp', 'VIP')} teklifi istiyorum.`
@@ -50,7 +50,8 @@ function mesaj() {
 $('#secim').addEventListener('change', e => { hizmet = e.target.value; cumleKur(); });
 $('#cumle').addEventListener('input', e => { deger[e.target.name] = e.target.value; boyla(e.target); mesaj(); });
 $('#form').addEventListener('submit', e => { e.preventDefault(); $('#gonder').click(); });
-$$('[data-hizmet]').forEach(a => a.addEventListener('click', () => { hizmet = a.dataset.hizmet; $(`#secim [value=${hizmet}]`).checked = true; cumleKur(); }));
+const hizmetSec = h => { hizmet = h; $$('#secim input').forEach(i => (i.checked = i.value === h)); cumleKur(); };
+for (const [olay, v] of [['focusin', true], ['focusout', false]]) $('#cumle').addEventListener(olay, () => kokEl.classList.toggle('yaziyor', v)); // klavye açıkken alt çubuk çekilir
 cumleKur();
 
 $('#kopyala').addEventListener('click', async e => {
@@ -67,20 +68,31 @@ let ses; function dut() { try { ses ??= new (window.AudioContext || window.webki
 const yolEl = $('#yolculuk'), bolum = $$('.bolum'), metin = bolum.map(b => b.querySelector('.metin'));
 let kutu = []; const olcul = () => { const y0 = scrollY; kutu = bolum.map(b => { const r = b.getBoundingClientRect(); return [r.top + y0, r.height]; }); };
 function konum() { const y = scrollY; if (y <= kutu[0][0]) return 0; for (let i = kutu.length - 1; i >= 0; i--) if (y >= kutu[i][0]) return i + Math.min(0.999, (y - kutu[i][0]) / kutu[i][1]); return 0; }
-function cubuk() { const y = scrollY, son = yolEl.offsetTop + yolEl.offsetHeight; kokEl.classList.toggle('asagi', y > son - 80); kokEl.classList.toggle('kalkti', y > innerHeight * 0.6); kokEl.style.setProperty('--yol', clamp(y / (son - innerHeight)).toFixed(4)); }
+function cubuk() { const y = scrollY, son = yolEl.offsetTop + yolEl.offsetHeight; kokEl.classList.toggle('asagi', y > son - 80); kokEl.style.setProperty('--yol', clamp(y / (son - innerHeight)).toFixed(4)); }
 addEventListener('scroll', cubuk, { passive: true });
 
 let S = null;
 const ipucu = $('.ipucu');
-function gorunurluk(c) { // metinler yalnız kendi durağında görünür
+function gorunurluk(c) { // metinler yalnız kendi durağında görünür; biri çıkarken sıradaki gelir
   const p = clamp((0.09 - c) / 0.06); ipucu.style.opacity = p; ipucu.style.visibility = p ? '' : 'hidden';
-  metin.forEach((m, i) => { const f = c - i, a = i === 6 ? clamp((f + 0.02) / 0.1) : i === 4 ? clamp((f - 0) / 0.05) * clamp((0.9 - f) / 0.06) : clamp((f + 0.0) / 0.09) * clamp((0.7 - f) / 0.1); const o = i === 0 ? clamp((0.62 - f) / 0.14) : a; m.style.opacity = o; m.style.visibility = o < 0.01 ? 'hidden' : ''; });
+  metin.forEach((m, i) => { const f = c - i, son = i === 0 ? 0.88 : i === 4 ? 0.94 : 0.92, o = (i === 0 ? 1 : clamp((f + 0.1) / 0.07)) * (i === 6 ? 1 : clamp((son - f) / 0.09)); m.style.opacity = o; m.style.visibility = o < 0.01 ? 'hidden' : ''; });
 }
+/* tek dokunuşla geçiş: uzaktaki durağa yolu sardırmadan, yumuşak bir geçişle varır */
+function git(el) {
+  const y0 = scrollY, pay = parseFloat(getComputedStyle(el).scrollMarginTop) || 0, y = Math.max(0, el.getBoundingClientRect().top + y0 - 76 - pay);
+  const var_ = () => { scrollTo({ top: y, behavior: 'instant' }); olcul(); cubuk(); if (S) { const c = konum(); S.atla(c); gorunurluk(c); S.kare(0.001, performance.now() / 1000); } };
+  if (Math.abs(y - y0) < innerHeight * 1.2) scrollTo({ top: y, behavior: az.matches ? 'instant' : 'smooth' }); else if (document.startViewTransition && !az.matches) document.startViewTransition(var_); else var_();
+}
+addEventListener('click', e => {
+  const a = e.target.closest?.('a[href^="#"]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return; const el = document.getElementById(a.hash.slice(1)); if (!el) return;
+  if (a.dataset.hizmet) hizmetSec(a.dataset.hizmet); e.preventDefault(); try { if (location.hash !== a.hash) history.pushState(null, '', a.hash); } catch { /* adres çubuğu değişmese de olur */ }
+  git(el); if (a.classList.contains('atla')) { el.tabIndex = -1; el.focus({ preventScroll: true }); }
+});
 async function basla() {
   const sinirli = qs.has('durgun') || !document.createElement('canvas').getContext('webgl2');
   try { if (sinirli) throw 0; const { sahneKur } = await import('./sahne.js'); S = await sahneKur($('#sahne'), { azHareket: az.matches }); }
   catch (e) { if (e) console.warn('3B sahne açılamadı, durağan karelere geçildi', e); const { yedekKur } = await import('./yedek.js'); S = yedekKur($('#pencere')); kokEl.classList.add('durgun'); }
-  kokEl.classList.add('canli'); if (qs.has('p')) { const p = +qs.get('p'); requestAnimationFrame(() => { olcul(); const i = Math.floor(p); scrollTo({ top: kutu[i][0] + (p - i) * kutu[i][1], behavior: 'instant' }); }); }
+  kokEl.classList.add('canli'); if (!kokEl.classList.contains('durgun')) performance.mark?.('3b-hazir'); if (qs.has('p')) { const p = +qs.get('p'); requestAnimationFrame(() => { olcul(); const i = Math.floor(p); scrollTo({ top: kutu[i][0] + (p - i) * kutu[i][1], behavior: 'instant' }); }); }
   olcul(); S.simdi(qs.has('saat') ? +qs.get('saat') : gokSaati());
   const nk = $('#noktalar'), saatEl = $('#saat'), li = $$('#parcalar li'), btn = {};
   li.forEach(l => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.dataset.ad; b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', () => sec(secili === l.dataset.p ? null : l.dataset.p)); nk.append(b); btn[l.dataset.p] = b; });
@@ -95,9 +107,9 @@ async function basla() {
     if (!icinde) { bekle = true; return; }
     let c = konum(); if (Math.abs(c - durakC) > 1e-5) { durakC = c; durakT = ms; }
     if (ms - durakT > 2500 && (atla = !atla)) { requestAnimationFrame(don); return; } // beklerken yarı hız: pil dostu
-    const dt = once ? (ms - once) / 1000 : 0.016; once = ms; if (az.matches) c = Math.floor(c) + (c >= 4 && c < 5 ? c % 1 < 0.12 ? 0 : 0.5 : 0.3);
+    const dt = once ? (ms - once) / 1000 : 0.016; once = ms; if (az.matches) c = Math.floor(c) + (c >= 4 && c < 5 ? c % 1 < 0.1 ? 0 : 0.5 : 0.3);
     S.hedef(c); const s = S.kare(dt, ms / 1000), g = S.c;
-    gorunurluk(az.matches ? konum() : g); if (Math.abs(g - sonC) > 1e-4) { saatEl.textContent = g > 6.15 ? yaz(eskisehir().s) : yaz(Math.round(s * 12) / 12); sonC = g; }
+    gorunurluk(az.matches ? konum() : g); if (Math.abs(g - sonC) > 1e-4) { saatEl.textContent = g > 5.96 ? yaz(eskisehir().s) : yaz(Math.round(s * 12) / 12); sonC = g; }
     kokEl.classList.toggle('gece', S.murekkep);
     const n = S.noktalar(); nk.classList.toggle('acik', !!n); if (!n && secili) sec(null);
     if (n && n.motor) { const W = innerWidth, dar = W < 760; for (const k in n) { const b = btn[k], bw = b.offsetWidth; let [x, y] = n[k]; x = clamp(x - 17, 8, W - bw - 8); y = clamp(y - 22, 70, innerHeight - (dar ? 170 : 70)); b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } }
@@ -105,4 +117,6 @@ async function basla() {
   }
   requestAnimationFrame(don); setInterval(() => S.simdi(gokSaati()), 60000);
 }
+const olcumBak = () => { if (location.hash === '#olcum') import('./olcum.js').then(m => m.olcumAc({ sahne: () => S, konum })); };
+addEventListener('hashchange', olcumBak); olcumBak();
 olcul(); cubuk(); basla();

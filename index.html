@@ -25,8 +25,11 @@
 <meta name="theme-color" content="#16265e">
 <link rel="icon" type="image/svg+xml" href="assets/img/simge.svg">
 <link rel="apple-touch-icon" href="assets/img/simge-180.png">
-<link rel="preload" href="assets/fonts/hepta.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/img/kare/d-0.webp" as="image" type="image/webp" media="not all and (min-aspect-ratio:31/50)" fetchpriority="high">
+<link rel="preload" href="assets/img/kare/y-0.webp" as="image" type="image/webp" media="(min-aspect-ratio:31/50)" fetchpriority="high">
 <link rel="stylesheet" href="assets/css/site.css">
+<link rel="preload" href="assets/fonts/hepta.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add('js')</script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
@@ -64,36 +67,42 @@
     <div class="metin">
       <h1>Taşıyan da biz, onaran da biz.</h1>
       <p>Eskişehir'de okul ve personel servisi. Kendi atölyemizde tır, minibüs ve otomobil bakımı.</p>
-      <p class="eylem"><a class="dugme kirmizi" href="#teklif">Teklif al</a><a class="dugme cam" href="https://wa.me/905418624880" target="_blank" rel="noopener">WhatsApp</a></p>
+      <nav class="uclu" aria-label="Ne lazım?">
+        <a href="#okul"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V10a6 6 0 0 1 12 0v10zM9.5 4.5V4a2.5 2.5 0 0 1 5 0v.5M6 15h12M10 15v2h4v-2M9.5 9.5h5"/></svg>Okul servisi</a><a href="#personel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V10l6 4v-4l6 4V4h5v16zM7 17h2M12 17h2M17 17h1"/></svg>Personel servisi</a><a href="#atolye"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4.5 4.5 0 0 1 5.8-3.3l-2.7 2.7.5 2 2 .5 2.7-2.7a4.5 4.5 0 0 1-6.2 5.4L8 19.7a2.4 2.4 0 0 1-3.4-3.4L13.2 7.7" transform="translate(-1.3 .3)"/></svg>Araç tamiri</a>
+      </nav>
     </div>
     <p class="ipucu"><span>Kaydırın, servisi siz sürün</span><button type="button" id="korna">Korna çal</button></p>
   </section>
 
-  <section class="bolum" data-c="1">
+  <section class="bolum" id="personel" data-c="1">
     <div class="metin">
       <h2>Vardiyadan önce kapınızdayız.</h2>
       <p>Fabrika ve şirketlere personel servisi. Güzergâhı vardiyanıza göre kurarız, aracı GPS ile canlı izlersiniz.</p>
+      <p class="eylem"><a class="dugme kirmizi" href="#teklif" data-hizmet="personel">Personel servisi teklifi al</a></p>
     </div>
   </section>
 
-  <section class="bolum" data-c="2">
+  <section class="bolum" id="okul" data-c="2">
     <div class="metin sag">
       <h2>Zil çalmadan okuldayız.</h2>
       <p>Öğrenci servisinde rehber personel, emniyet kemeri ve klima var. Kaptanlarımız düzenli sağlık ve psikoteknik kontrolünden geçer.</p>
+      <p class="eylem"><a class="dugme kirmizi" href="#teklif" data-hizmet="okul">Okul servisi teklifi al</a></p>
     </div>
   </section>
 
-  <section class="bolum" data-c="3">
+  <section class="bolum kisa" id="sehirdisi" data-c="3">
     <div class="metin">
       <h2>Şehir dışına da çıkarız.</h2>
       <p>VIP transfer, şehirlerarası yolculuk ve özel gezi. Bozüyük de bizim yolumuz.</p>
+      <p class="eylem"><a class="dugme kirmizi" href="#teklif" data-hizmet="vip">VIP transfer teklifi al</a></p>
     </div>
   </section>
 
   <section class="bolum uzun" id="atolye" data-c="4">
     <div class="metin">
       <h2>Şimdi sıra ustalarda.</h2>
-      <p class="gizlenir">Parçalara dokunun, atölyede ne yaptığımızı görün.</p>
+      <p>Parçalara dokunun, atölyede ne yaptığımızı görün.</p>
+      <p class="eylem"><a class="dugme kirmizi" href="#teklif" data-hizmet="arac">Atölye randevusu al</a></p>
     </div>
     <div id="noktalar"></div>
     <ul id="parcalar">
@@ -105,7 +114,7 @@
     </ul>
   </section>
 
-  <section class="bolum" data-c="5">
+  <section class="bolum kisa" id="filo" data-c="5">
     <div class="metin">
       <h2>15'ten fazla araç, hepsi öz malımız.</h2>
       <p>Minibüsten otobüse, kişi sayınıza ve güzergâhınıza uygun aracı kendi filomuzdan çıkarırız.</p>
@@ -153,7 +162,7 @@
       <li><b>Otomobil</b>Tamir ve periyodik bakım</li>
       <li><b>Arıza tespiti</b>Bilgisayarla beyin ve sensör kontrolü</li>
     </ul>
-    <a class="dugme kirmizi" href="#teklif" data-hizmet="tir">Atölye randevusu al</a>
+    <a class="dugme kirmizi" href="#teklif" data-hizmet="arac">Atölye randevusu al</a>
   </div>
   <p class="soz">Onayınız olmadan parça değişmez, sürpriz fatura çıkmaz.</p>
 </section>
@@ -188,7 +197,7 @@
 </footer>
 
 <aside id="altcubuk" aria-label="Hızlı iletişim">
-  <a href="tel:+905418624880">Ara</a><a href="https://wa.me/905418624880" target="_blank" rel="noopener">WhatsApp</a><a href="#adres">Konum</a>
+  <a href="tel:+905418624880"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h3.5l1.7 4.3-2.2 1.7a12 12 0 0 0 6.5 6.5l1.7-2.2 4.3 1.7V19a2 2 0 0 1-2.2 2A17.5 17.5 0 0 1 3 5.7 2 2 0 0 1 5 3.5z"/></svg>Ara</a><a href="https://wa.me/905418624880" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8.3 18.9zM8.5 10.5h7M8.5 13.5h4.5"/></svg>WhatsApp</a><a href="#teklif"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5 16l1-4L15.5 2.5l3.5 3.5L9.5 15.5z"/></svg>Teklif al</a>
 </aside>
 <script type="module" src="assets/js/site.js"></script>
 </body>

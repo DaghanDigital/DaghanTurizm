@@ -31,27 +31,27 @@ const ara = (ks, c, i = 1) => { // [c, değer...] anahtarları arasında yumuşa
   let k = 0; while (ks[k + 1][0] < c) k++; return lerp(ks[k][i], ks[k + 1][i], smooth(0, 1, (c - ks[k][0]) / (ks[k + 1][0] - ks[k][0])));
 };
 // yol: bölüm içinde ağır ağır ilerle, bölümler arasında hızlan
-const KONUM = [[0, DURAK[0]], [0.55, DURAK[0] + 5]]; for (let i = 1; i < 7; i++) i === 4 ? KONUM.push([4.0, DURAK[4]], [4.99, DURAK[4]]) : KONUM.push([i + 0.12, DURAK[i] - 4], [i + 0.62, DURAK[i] + (i === 6 ? 0 : 3)]);
-const SERIT = [[3.7, 2.3], [3.93, 0], [5.6, 0], [6.0, 2.3]];
-const SAAT = [[0, 5.75], [0.55, 5.95], [1.12, 6.65], [1.6, 6.85], [2.12, 8.05], [2.6, 8.25], [3.12, 11.3], [3.6, 11.8], [4.0, 13.5], [4.95, 16.6], [5.2, 18.75], [5.65, 19.0]];
-const LIFT = [[4.02, 0], [4.16, 1.15], [4.82, 1.15], [4.95, 0]], PATLA = [[4.14, 0], [4.34, 1], [4.7, 1], [4.86, 0]];
+const KONUM = [[0, DURAK[0]], [0.7, DURAK[0] + 5]]; for (let i = 1; i < 7; i++) i === 4 ? KONUM.push([3.99, DURAK[4]], [4.9, DURAK[4]]) : KONUM.push([i + 0.01, DURAK[i] - (i === 6 ? 1.5 : 4)], [i + 0.72, DURAK[i] + (i === 6 ? 0 : 3)]);
+const SERIT = [[3.78, 2.3], [3.96, 0]];
+const SAAT = [[0, 5.75], [0.7, 5.95], [1.01, 6.65], [1.72, 6.85], [2.01, 8.05], [2.72, 8.25], [3.01, 11.3], [3.72, 11.8], [4.0, 13.5], [4.88, 16.6], [5.04, 18.75], [5.74, 19.0]];
+const LIFT = [[4.01, 0], [4.12, 1.15], [4.8, 1.15], [4.89, 0]], PATLA = [[4.1, 0], [4.28, 1], [4.73, 1], [4.84, 0]];
 // kamera: az (0 ön, 90 sağ yan, 180 arka), yükseklik açısı, uzaklık, hedef x/y/z, görüş açısı, kadraj kayması x/y
 const KAM_Y = [ // yatay ekran
-  [0, 27, 5, 11.5, 0.6, 1.5, 0, 34, 0.2, -0.13], [0.5, 31, 4, 11, 0.6, 1.5, 0, 34, 0.2, -0.13],
-  [1.12, 50, 3.5, 17, 3.4, 1.6, 2, 34, 0.16, -0.27], [1.6, 58, 4, 17, 3.4, 1.6, 2, 34, 0.16, -0.27],
-  [2.12, 140, 4, 14, 0.6, 1.7, 0, 38, -0.2, -0.22], [2.6, 148, 4, 13.5, 0.6, 1.7, 0, 38, -0.2, -0.22],
-  [3.12, 166, 9, 27, 6, 0.6, -1, 36, 0.14, -0.22], [3.6, 160, 11, 28, 6, 0.6, -1, 36, 0.14, -0.22],
-  [4.0, 60, 9, 15, 0, 2.4, 0, 38, 0.18, -0.04], [4.34, 66, 8, 17, 0, 3.5, 0, 38, 0.19, 0], [4.7, 78, 8, 17, 0, 3.5, 0, 38, 0.19, 0], [4.92, 60, 9, 16, 0, 2.2, 0, 38, 0.18, -0.04],
-  [5.12, 26, 9, 30, -8, 1.4, 0, 34, 0.17, -0.25], [5.62, 18, 12, 33, -9, 1.4, 0, 34, 0.17, -0.25],
-  [6.1, 34, 5, 11.5, 0.3, 1.5, 0, 34, 0.2, -0.14], [7, 38, 5, 11.5, 0.3, 1.5, 0, 34, 0.2, -0.14]];
+  [0, 27, 5, 11.5, 0.6, 1.5, 0, 34, 0.2, -0.13], [0.7, 31, 4, 11, 0.6, 1.5, 0, 34, 0.2, -0.13],
+  [1.01, 50, 3.5, 17, 3.4, 1.6, 2, 34, 0.16, -0.27], [1.72, 58, 4, 17, 3.4, 1.6, 2, 34, 0.16, -0.27],
+  [2.01, 140, 4, 14, 0.6, 1.7, 0, 38, -0.2, -0.22], [2.72, 148, 4, 13.5, 0.6, 1.7, 0, 38, -0.2, -0.22],
+  [3.01, 166, 9, 27, 6, 0.6, -1, 36, 0.14, -0.22], [3.72, 160, 11, 28, 6, 0.6, -1, 36, 0.14, -0.22],
+  [4.0, 60, 9, 15, 0, 2.4, 0, 38, 0.18, -0.04], [4.28, 66, 8, 17, 0, 3.5, 0, 38, 0.19, 0], [4.73, 78, 8, 17, 0, 3.5, 0, 38, 0.19, 0], [4.88, 60, 9, 16, 0, 2.2, 0, 38, 0.18, -0.04],
+  [5.03, 26, 9, 30, -8, 1.4, 0, 34, 0.17, -0.25], [5.74, 18, 12, 33, -9, 1.4, 0, 34, 0.17, -0.25],
+  [5.99, 34, 5, 11.5, 0.3, 1.5, 0, 34, 0.2, -0.14], [7, 38, 5, 11.5, 0.3, 1.5, 0, 34, 0.2, -0.14]];
 const KAM_D = [ // dikey ekran (telefon)
-  [0, 24, 5, 16.5, 0.2, 1.4, 0, 36, 0, -0.24], [0.5, 29, 4, 16, 0.2, 1.4, 0, 36, 0, -0.24],
-  [1.12, 38, 4.5, 23, 3.1, 1.5, 2, 36, 0, -0.26], [1.6, 45, 5, 23, 3.1, 1.5, 2, 36, 0, -0.26],
-  [2.12, 146, 4, 20, 0.3, 1.6, 0, 38, 0.01, -0.29], [2.6, 153, 4, 19, 0.3, 1.6, 0, 38, 0.01, -0.29],
-  [3.12, 173, 7.5, 25, 4, 0.8, -0.6, 38, 0, -0.27], [3.6, 169, 9, 26, 4, 0.8, -0.6, 38, 0, -0.27],
-  [4.0, 42, 10, 19, 0, 2.0, 0, 40, 0, -0.16], [4.34, 47, 8, 27, 0, 3.4, 0, 40, 0, -0.075], [4.7, 58, 8, 27, 0, 3.4, 0, 40, 0, -0.075], [4.92, 42, 10, 20, 0, 1.8, 0, 40, 0, -0.16],
-  [5.12, 13, 8, 35, -7, 1.5, 0, 38, 0, -0.3], [5.62, 7, 10, 38, -8, 1.5, 0, 38, 0, -0.3],
-  [6.1, 28, 5, 17, 0.2, 1.4, 0, 36, 0, -0.24], [7, 33, 5, 17, 0.2, 1.4, 0, 36, 0, -0.24]];
+  [0, 24, 5, 16.8, 0.2, 1.4, 0, 36, 0, -0.205], [0.7, 29, 4, 16.4, 0.2, 1.4, 0, 36, 0, -0.205],
+  [1.01, 38, 4.5, 23, 3.1, 1.5, 2, 36, 0, -0.26], [1.72, 45, 5, 23, 3.1, 1.5, 2, 36, 0, -0.26],
+  [2.01, 146, 4, 20, 0.3, 1.6, 0, 38, 0.01, -0.29], [2.72, 153, 4, 19, 0.3, 1.6, 0, 38, 0.01, -0.29],
+  [3.01, 173, 7.5, 25, 4, 0.8, -0.6, 38, 0, -0.27], [3.72, 169, 9, 26, 4, 0.8, -0.6, 38, 0, -0.27],
+  [4.0, 42, 10, 19, 0, 2.0, 0, 40, 0, -0.16], [4.28, 47, 8, 27, 0, 3.4, 0, 40, 0, -0.075], [4.73, 58, 8, 27, 0, 3.4, 0, 40, 0, -0.075], [4.88, 42, 10, 20, 0, 1.8, 0, 40, 0, -0.16],
+  [5.03, 13, 8, 35, -7, 1.5, 0, 38, 0, -0.3], [5.74, 7, 10, 38, -8, 1.5, 0, 38, 0, -0.3],
+  [5.99, 28, 5, 17, 0.2, 1.4, 0, 36, 0, -0.24], [7, 33, 5, 17, 0.2, 1.4, 0, 36, 0, -0.24]];
 
 // atölyede dokunulan parçalar: katman, yerel konum
 export const PARCA = { motor: ['guc', 2.28, 0.95, 0.2], fren: ['tekerAks', 2.02, 0.45, 0.85], makas: ['aks', -1.78, 0.62, 0.7], beyin: ['kabin', 1.75, 1.45, 0.1], bakim: ['kabuk', -1.2, 1.7, 1.0] };
@@ -103,12 +103,12 @@ export async function sahneKur(tuval, { azHareket = false } = {}) {
   }
   let kalite = 1;
 
-  function saatAl(c) { if (c <= 5.65) return ara(SAAT, c); const s = simdi < 19 ? simdi + 24 : simdi; return lerp(19, s, smooth(5.65, 6.2, c)) % 24; }
+  function saatAl(c) { if (c <= 5.74) return ara(SAAT, c); const s = simdi < 19 ? simdi + 24 : simdi; return lerp(19, s, smooth(5.74, 5.99, c)) % 24; }
 
   function yerlestir(dt, t) {
-    const x = ara(KONUM, c), z = c < 3.7 ? 2.3 : ara(SERIT, c), eskiX = A.kok.position.x;
+    const x = ara(KONUM, c), z = c < 3.78 ? 2.3 : c < 5.5 ? ara(SERIT, c) : 2.3 * smooth(684, 689, x), eskiX = A.kok.position.x;
     const saat = saatAl(c); isikAl(saat, st);
-    const icerde = smooth(3.9, 4.02, c) * (1 - smooth(4.97, 5.06, c)), gece = st.gece * (1 - icerde);
+    const icerde = smooth(3.9, 3.99, c) * (1 - smooth(4.92, 5.0, c)), gece = st.gece * (1 - icerde);
     // araç dinamiği: gazda burun kalkar, frende dalar
     const vx = dt > 0 ? (x - eskiX) / dt : 0, iv = clamp((vx - hiz) / Math.max(dt, 0.008), -60, 60); hiz = lerp(hiz, vx, 1 - Math.exp(-dt * 9));
     if (!azHareket) { pv += (-pitch * 70 - pv * 9 + clamp(iv * 0.02, -0.55, 0.55)) * Math.min(dt, 0.033); pitch = clamp(pitch + pv * Math.min(dt, 0.033), -0.03, 0.03); }
@@ -118,16 +118,16 @@ export async function sahneKur(tuval, { azHareket = false } = {}) {
     A.kat.aks.position.y = KAT.aks * p;
     if (Math.abs(x - eskiX) < 60) donus -= (x - eskiX) / 0.36;
     for (const o of A.tekerler) { o.rotation.z = donus; o.position.y = 0.36 - p * 0.55 - smooth(0, 0.5, lf) * 0.07; o.position.z = o.userData.z + o.userData.s * p * 0.72; }
-    D.lift.position.y = 0.2 + lf + smooth(0, 0.2, lf) * 0.1 - p * 3; D.lift.visible = D.kolon.visible = c > 3.4 && c < 5.6 && p < 0.97; D.kolon.position.y = -4.6 * p; { const q = smooth(3.72, 4.0, c) * (1 - smooth(5.0, 5.12, c)); D.cati.position.y = q * 34; D.cati.visible = c > 2.5 && q < 0.999; }
-    D.kv.kok.visible = c < 1.3; D.filolar[0].kok.visible = D.filolar[1].kok.visible = c > 2.2;
+    D.lift.position.y = 0.2 + lf + smooth(0, 0.2, lf) * 0.1 - p * 3; D.lift.visible = D.kolon.visible = c > 3.4 && c < 5.6 && p < 0.97; D.kolon.position.y = -4.6 * p; { const q = smooth(3.8, 3.99, c) * (1 - smooth(4.93, 5.03, c)); D.cati.position.y = q * 34; D.cati.visible = c > 2.5 && q < 0.999; }
+    D.kv.kok.visible = c < 0.97; D.filolar[0].kok.visible = D.filolar[1].kok.visible = c > 2.2;
 
     // ışık
     const u = gok.material.uniforms; u.ust.value.copy(st.ust); u.orta.value.copy(st.orta); u.ufuk.value.copy(st.ufuk); u.gunes.value.copy(st.gunes); u.yon.value.copy(st.yon); u.gece.value = st.gece; u.guc.value = 1 - st.gece * 0.6;
-    S.fog.color.copy(st.ufuk).lerp(st.orta, 0.12); S.fog.density = lerp(lerp(0.0054, 0.0042, smooth(2.8, 3.1, c) * (1 - smooth(3.7, 4, c))), 0.0058, icerde);
-    const genis = smooth(4.98, 5.12, c) * (1 - smooth(5.7, 5.95, c)), ox = genis * -16 + smooth(2.9, 3.1, c) * (1 - smooth(3.65, 3.85, c)) * 9;
+    S.fog.color.copy(st.ufuk).lerp(st.orta, 0.12); S.fog.density = lerp(lerp(0.0054, 0.0042, smooth(2.8, 3.0, c) * (1 - smooth(3.74, 3.95, c))), 0.0058, icerde);
+    const genis = smooth(4.92, 5.03, c) * (1 - smooth(5.76, 5.95, c)), ox = genis * -16 + smooth(2.86, 3.0, c) * (1 - smooth(3.74, 3.86, c)) * 9;
     const gy = st.yon; v.set(lerp(gy.x, 0.25, icerde), lerp(gy.y, 0.9, icerde), lerp(gy.z, 0.5, icerde)).normalize();
     gunes.target.position.set(x + ox, 0, z); gunes.position.copy(gunes.target.position).addScaledVector(v, 70); gunes.color.copy(st.gunes).lerp(beyaz, icerde); gunes.intensity = lerp(st.gs, 1.5, icerde);
-    const e = genis > 0.02 ? 42 : c > 2.95 && c < 3.75 ? 26 : 15, sc = gunes.shadow.camera; if (sc.right !== e) { sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.near = 5; sc.far = 160; sc.updateProjectionMatrix(); }
+    const e = genis > 0.02 ? 42 : c > 2.9 && c < 3.8 ? 26 : 15, sc = gunes.shadow.camera; if (sc.right !== e) { sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.near = 5; sc.far = 160; sc.updateProjectionMatrix(); }
     yari.color.copy(st.orta).lerp(beyaz, 0.6 + icerde * 0.35); yari.groundColor.copy(st.ufuk).multiplyScalar(0.42).lerp(gri, 0.45 + icerde * 0.4); yari.intensity = lerp(st.ort, 1.15, icerde); S.environmentIntensity = lerp(0.62 * (1 - st.gece * 0.55), 0.6, icerde);
     nokta.position.set(x + 2.5, 3.2, z + 5.5); nokta.color.copy(st.gunes).lerp(beyaz, 0.5); nokta.intensity = gece * 26;
     const f = Math.max(gece, korna > 0.05 ? 1 : 0); A.far.emissiveIntensity = f * 2.4 + 0.02; yer.material.opacity = gece * 0.5; halo.forEach(o => (o.material.opacity = f * 0.75)); A.ic.emissiveIntensity = gece * 0.55;
@@ -158,7 +158,7 @@ export async function sahneKur(tuval, { azHareket = false } = {}) {
       if (c < 0) api.atla(hedefC);
       olc(dt * 1000); dt = Math.min(dt, 0.1);
       c = azHareket ? hedefC : lerp(c, hedefC, 1 - Math.exp(-dt * 6.5)); if (Math.abs(c - hedefC) < 1e-5) c = hedefC;
-      vurgu = lerp(vurgu, api.acik && c > 4.2 && c < 4.82 ? 1 : 0, azHareket ? 1 : 1 - Math.exp(-dt * 5)); korna = Math.max(0, korna - dt * 1.6);
+      vurgu = lerp(vurgu, api.acik && c > 4.16 && c < 4.8 ? 1 : 0, azHareket ? 1 : 1 - Math.exp(-dt * 5)); korna = Math.max(0, korna - dt * 1.6);
       const saat = yerlestir(dt, t); if (!azHareket) for (const f of D.don) f(t, dt);
       R.render(S, K); kare++; return saat;
     },
@@ -168,6 +168,7 @@ export async function sahneKur(tuval, { azHareket = false } = {}) {
     },
     aracta(px, py) { const s = new T.Raycaster(); s.setFromCamera(new T.Vector2((px / w) * 2 - 1, 1 - (py / h) * 2), K); return s.ray.intersectsBox(new T.Box3().setFromCenterAndSize(A.kok.position.clone().add(new T.Vector3(0, 1.4, 0)), new T.Vector3(6.6, 2.8, 2.2))); },
     get gok() { return '#' + st.orta.clone().lerp(st.ust, dikey ? 0.55 : 0.25).getHexString(); }, get murekkep() { return st.gece > 0.45; }, bilgi: () => R.info.render,
+    durumu() { const g = R.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return { kademe: 'tam', netlik: (oran * kalite).toFixed(2), golge, kart: x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '' }; },
   };
   boyut(); api.atla(0); R.compile(S, K); return api;
 }

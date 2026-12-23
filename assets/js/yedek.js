@@ -1,5 +1,5 @@
 // WebGL olmayan cihazlar için: aynı yolculuk, önceden çizilmiş karelerle.
-const KARE = [[0, '0', 5.75, true], [0.85, '1', 6.7, false], [1.85, '2', 8.1, false], [2.85, '3', 11.5, false], [3.85, '4', 13.5, false], [4.2, '4b', 14.5, false], [4.86, '5', 18.9, true], [5.85, '6', null, false]];
+const KARE = [[0, '0', 5.75, true], [0.9, '1', 6.7, false], [1.9, '2', 8.1, false], [2.9, '3', 11.5, false], [3.9, '4', 13.5, false], [4.14, '4b', 14.5, false], [4.9, '5', 18.9, true], [5.9, '6', null, false]];
 export function yedekKur(perde) {
   let c = 0, simdi = 12, son = '', dikey = false, dar = false;
   const im = [0, 1].map(() => { const i = document.createElement('img'); i.alt = ''; i.className = 'kare'; perde.append(i); return i; }); let ust = 0;
@@ -9,7 +9,7 @@ export function yedekKur(perde) {
     const i = im[(ust ^= 1)], url = new URL(`../img/kare/${ad}.webp`, import.meta.url).href; i.src = url; i.style.objectPosition = dikey || !dar ? '' : k[1] === '2' ? '22% 50%' : '74% 50%';
     i.decode().catch(() => {}).then(() => { if (son !== ad) return; i.classList.add('ustte'); im[ust ^ 1].classList.remove('ustte'); });
   }
-  const api = { acik: false, get c() { return c; }, hedef(x) { c = x; }, simdi(s) { simdi = s; }, sec() {}, korna() {}, aracta: () => false, boyut() { const o = innerWidth / innerHeight; dikey = o < 0.62; dar = o < 1.3; },
-    kare() { goster(); return bul()[2] ?? simdi; }, noktalar: () => (c > 4.26 && c < 4.78 ? {} : null), get murekkep() { const k = bul(); return k[1] === '6' ? gece() : k[3]; } };
+  const api = { atla(x) { c = x; }, acik: false, get c() { return c; }, hedef(x) { c = x; }, simdi(s) { simdi = s; }, sec() {}, korna() {}, aracta: () => false, boyut() { const o = innerWidth / innerHeight; dikey = o < 0.62; dar = o < 1.3; },
+    kare() { goster(); return bul()[2] ?? simdi; }, noktalar: () => (c > 4.16 && c < 4.82 ? {} : null), get murekkep() { const k = bul(); return k[1] === '6' ? gece() : k[3]; } };
   api.boyut(); return api;
 }
