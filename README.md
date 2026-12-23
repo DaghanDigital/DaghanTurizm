@@ -1,8 +1,18 @@
-# Dağhan Turizm & Otomotiv
+# Dağhan Turizm
 
-Eskişehir öğrenci ve personel servis taşımacılığı, modern 15+ araç filosu ve Sultandere Torancılar Sitesi ağır vasıta, tır ve minibüs bakım onarım atölyesi resmi web sitesi.
+[daghanturizm.com](https://daghanturizm.com) sayfası. Derleme adımı yok: `main` dalı GitHub Pages ile olduğu gibi yayınlanır.
 
-- **Web Sitesi:** [https://daghanturizm.com](https://daghanturizm.com)
-- **Konum:** [Sultandere Torancılar Sitesi Uşak Sokak - K Blok No: 13, Odunpazarı / Eskişehir (Google Haritalar)](https://share.google/aJdEJBvU7E3CA5zrb)
-- **Telefon:** 0541 862 48 80
-- **E-Posta:** daghan@daghanturizm.com
+| Yer | Ne var |
+| --- | --- |
+| `index.html` | Bütün metinler, arama motoru bilgileri |
+| `assets/css/site.css` | Görünüm |
+| `assets/js/site.js` | Kaydırma, saat, atölye durumu, WhatsApp cümlesi |
+| `assets/js/sahne.js` | Kamera, ışık ve günün akışı |
+| `assets/js/arac.js`, `dunya.js` | Kodla çizilen minibüs, otobüs, Eskişehir ve atölye |
+| `assets/js/yedek.js`, `assets/img/kare/` | WebGL olmayan cihazlarda gösterilen durağan kareler |
+| `assets/vendor/three.min.js` | three.js r180, yalnız kullanılan parçalar (MIT) |
+| `assets/fonts/` | Hepta Slab ve Archivo (OFL) |
+
+Çalışma saatleri `site.js` içinde `ACILIS` ve `KAPANIS`, ayrıca `index.html` metninde ve JSON-LD'dedir.
+
+Yerelde denemek için klasörde `python3 -m http.server` çalıştırıp `http://localhost:8000` adresini açın. `?durgun` durağan sürümü, `?p=4.5` atölye sahnesini, `?saat=21` son sahnenin gecesini gösterir.

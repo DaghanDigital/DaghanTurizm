@@ -1,0 +1,173 @@
+// Sahne: kaydırma konumunu (c = bölüm + kesir) yola, kameraya ve günün ışığına çevirir.
+import * as T from '../vendor/three.min.js';
+import { lerp, clamp, smooth } from './geo.js';
+import { minibusYap } from './arac.js';
+import { dunyaKur, DURAK, parilti } from './dunya.js';
+
+/* ---------- günün ışığı ---------- */
+// t, gökyüzü: üst/orta/ufuk, güneş rengi-şiddeti-yönü, ortam şiddeti, gece payı, pozlama
+const GUN = [
+  [0, '#060b1e', '#0f1a3c', '#22325f', '#9db7ff', 0.55, [-0.4, 0.75, 0.5], 0.5, 1, 1.0],
+  [4.8, '#0a1230', '#1d2a5c', '#4a4a7c', '#9db7ff', 0.55, [-0.4, 0.75, 0.5], 0.55, 1, 1.0],
+  [5.8, '#16265e', '#6a5a98', '#f39b7d', '#ffbda0', 1.1, [0.75, 0.34, 0.55], 1.05, 0.85, 1.0],
+  [6.8, '#7fa6dc', '#f3bfa9', '#ffdcb0', '#ffc58e', 2.5, [0.62, 0.36, 0.62], 1.2, 0.18, 1.0],
+  [8.1, '#79b4ee', '#bfe0f6', '#f7ecd6', '#ffe6c2', 3.0, [0.3, 0.55, 0.72], 1.45, 0, 1.0],
+  [11.5, '#5fabee', '#a5d5f7', '#e2f1fb', '#fff6e4', 3.3, [-0.2, 0.85, 0.55], 1.5, 0, 1.0],
+  [15, '#64adec', '#b0d9f6', '#eef3f2', '#fff0d6', 3.1, [-0.35, 0.7, 0.6], 1.45, 0, 1.0],
+  [17.4, '#5b8fd6', '#d9c3cf', '#ffd9a0', '#ffc27d', 2.7, [0.55, 0.3, 0.66], 1.2, 0.05, 1.0],
+  [18.9, '#2f3479', '#9a4f88', '#fb9468', '#ffab7a', 2.0, [0.68, 0.3, 0.62], 1.5, 0.7, 1.0],
+  [20.2, '#121a45', '#3b3872', '#8a4f78', '#a9b4ff', 0.6, [-0.4, 0.75, 0.5], 0.6, 1, 1.0],
+  [22, '#080e26', '#131f49', '#2a3a69', '#9db7ff', 0.55, [-0.4, 0.75, 0.5], 0.5, 1, 1.0],
+].map(k => ({ t: k[0], ust: new T.Color(k[1]), orta: new T.Color(k[2]), ufuk: new T.Color(k[3]), gunes: new T.Color(k[4]), gs: k[5], yon: new T.Vector3(...k[6]).normalize(), ort: k[7], gece: k[8] }));
+GUN.push({ ...GUN[0], t: 24 });
+function isikAl(t, o) {
+  t = ((t % 24) + 24) % 24; let i = 0; while (GUN[i + 1].t < t) i++; const a = GUN[i], b = GUN[i + 1], f = smooth(0, 1, (t - a.t) / (b.t - a.t));
+  o.ust.lerpColors(a.ust, b.ust, f); o.orta.lerpColors(a.orta, b.orta, f); o.ufuk.lerpColors(a.ufuk, b.ufuk, f); o.gunes.lerpColors(a.gunes, b.gunes, f); o.yon.lerpVectors(a.yon, b.yon, f).normalize(); o.gs = lerp(a.gs, b.gs, f); o.ort = lerp(a.ort, b.ort, f); o.gece = lerp(a.gece, b.gece, f); return o;
+}
+
+/* ---------- yolculuk çizelgesi ---------- */
+const ara = (ks, c, i = 1) => { // [c, değer...] anahtarları arasında yumuşak geçiş
+  if (c <= ks[0][0]) return ks[0][i]; const n = ks.length; if (c >= ks[n - 1][0]) return ks[n - 1][i];
+  let k = 0; while (ks[k + 1][0] < c) k++; return lerp(ks[k][i], ks[k + 1][i], smooth(0, 1, (c - ks[k][0]) / (ks[k + 1][0] - ks[k][0])));
+};
+// yol: bölüm içinde ağır ağır ilerle, bölümler arasında hızlan
+const KONUM = [[0, DURAK[0]], [0.55, DURAK[0] + 5]]; for (let i = 1; i < 7; i++) i === 4 ? KONUM.push([4.0, DURAK[4]], [4.99, DURAK[4]]) : KONUM.push([i + 0.12, DURAK[i] - 4], [i + 0.62, DURAK[i] + (i === 6 ? 0 : 3)]);
+const SERIT = [[3.7, 2.3], [3.93, 0], [5.6, 0], [6.0, 2.3]];
+const SAAT = [[0, 5.75], [0.55, 5.95], [1.12, 6.65], [1.6, 6.85], [2.12, 8.05], [2.6, 8.25], [3.12, 11.3], [3.6, 11.8], [4.0, 13.5], [4.95, 16.6], [5.2, 18.75], [5.65, 19.0]];
+const LIFT = [[4.02, 0], [4.16, 1.15], [4.82, 1.15], [4.95, 0]], PATLA = [[4.14, 0], [4.34, 1], [4.7, 1], [4.86, 0]];
+// kamera: az (0 ön, 90 sağ yan, 180 arka), yükseklik açısı, uzaklık, hedef x/y/z, görüş açısı, kadraj kayması x/y
+const KAM_Y = [ // yatay ekran
+  [0, 27, 5, 11.5, 0.6, 1.5, 0, 34, 0.2, -0.13], [0.5, 31, 4, 11, 0.6, 1.5, 0, 34, 0.2, -0.13],
+  [1.12, 50, 3.5, 17, 3.4, 1.6, 2, 34, 0.16, -0.27], [1.6, 58, 4, 17, 3.4, 1.6, 2, 34, 0.16, -0.27],
+  [2.12, 140, 4, 14, 0.6, 1.7, 0, 38, -0.2, -0.22], [2.6, 148, 4, 13.5, 0.6, 1.7, 0, 38, -0.2, -0.22],
+  [3.12, 166, 9, 27, 6, 0.6, -1, 36, 0.14, -0.22], [3.6, 160, 11, 28, 6, 0.6, -1, 36, 0.14, -0.22],
+  [4.0, 60, 9, 15, 0, 2.4, 0, 38, 0.18, -0.04], [4.34, 66, 8, 17, 0, 3.5, 0, 38, 0.19, 0], [4.7, 78, 8, 17, 0, 3.5, 0, 38, 0.19, 0], [4.92, 60, 9, 16, 0, 2.2, 0, 38, 0.18, -0.04],
+  [5.12, 26, 9, 30, -8, 1.4, 0, 34, 0.17, -0.25], [5.62, 18, 12, 33, -9, 1.4, 0, 34, 0.17, -0.25],
+  [6.1, 34, 5, 11.5, 0.3, 1.5, 0, 34, 0.2, -0.14], [7, 38, 5, 11.5, 0.3, 1.5, 0, 34, 0.2, -0.14]];
+const KAM_D = [ // dikey ekran (telefon)
+  [0, 24, 5, 16.5, 0.2, 1.4, 0, 36, 0, -0.24], [0.5, 29, 4, 16, 0.2, 1.4, 0, 36, 0, -0.24],
+  [1.12, 38, 4.5, 23, 3.1, 1.5, 2, 36, 0, -0.26], [1.6, 45, 5, 23, 3.1, 1.5, 2, 36, 0, -0.26],
+  [2.12, 146, 4, 20, 0.3, 1.6, 0, 38, 0.01, -0.29], [2.6, 153, 4, 19, 0.3, 1.6, 0, 38, 0.01, -0.29],
+  [3.12, 173, 7.5, 25, 4, 0.8, -0.6, 38, 0, -0.27], [3.6, 169, 9, 26, 4, 0.8, -0.6, 38, 0, -0.27],
+  [4.0, 42, 10, 19, 0, 2.0, 0, 40, 0, -0.16], [4.34, 47, 8, 27, 0, 3.4, 0, 40, 0, -0.075], [4.7, 58, 8, 27, 0, 3.4, 0, 40, 0, -0.075], [4.92, 42, 10, 20, 0, 1.8, 0, 40, 0, -0.16],
+  [5.12, 13, 8, 35, -7, 1.5, 0, 38, 0, -0.3], [5.62, 7, 10, 38, -8, 1.5, 0, 38, 0, -0.3],
+  [6.1, 28, 5, 17, 0.2, 1.4, 0, 36, 0, -0.24], [7, 33, 5, 17, 0.2, 1.4, 0, 36, 0, -0.24]];
+
+// atölyede dokunulan parçalar: katman, yerel konum
+export const PARCA = { motor: ['guc', 2.28, 0.95, 0.2], fren: ['tekerAks', 2.02, 0.45, 0.85], makas: ['aks', -1.78, 0.62, 0.7], beyin: ['kabin', 1.75, 1.45, 0.1], bakim: ['kabuk', -1.2, 1.7, 1.0] };
+const KAT = { kabuk: 3.3, kabin: 1.75, taban: 1.05, guc: 0.32, aks: -0.35 };
+
+export async function sahneKur(tuval, { azHareket = false } = {}) {
+  await Promise.all([document.fonts.load('900 40px "Hepta Slab"', 'DAĞHAN TUR'), document.fonts.load('700 40px Archivo', 'OKUL TAŞITI')]).catch(() => {});
+  const R = new T.WebGLRenderer({ canvas: tuval, antialias: true, powerPreference: 'high-performance' });
+  R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.NeutralToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+  const S = new T.Scene(), K = new T.PerspectiveCamera(36, 1, 0.4, 900); S.fog = new T.FogExp2('#fff', 0.0062);
+
+  const gok = new T.Mesh(new T.SphereGeometry(800, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: false,
+    uniforms: { ust: { value: new T.Color() }, orta: { value: new T.Color() }, ufuk: { value: new T.Color() }, gunes: { value: new T.Color() }, yon: { value: new T.Vector3() }, gece: { value: 0 }, guc: { value: 1 } },
+    vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position,1.); gl_Position = p.xyww; }',
+    fragmentShader: `varying vec3 d; uniform vec3 ust,orta,ufuk,gunes,yon; uniform float gece,guc;
+      float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+      float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+      void main(){ vec3 v=normalize(d); float y=max(v.y,0.);
+        vec3 c=mix(ufuk,orta,smoothstep(0.,.16,y)); c=mix(c,ust,smoothstep(.1,.5,y));
+        vec2 q=v.xz/(y+.12); float b=n(q*vec2(.9,2.6))*.6+n(q*vec2(2.1,6.))*.4; c=mix(c,mix(c,mix(vec3(1.),ufuk,.55),.55),smoothstep(.52,.86,b)*smoothstep(.015,.12,y)*(1.-gece*.75)*.75);
+        float g=max(dot(v,yon),0.); c+=gunes*(pow(g,350.)*1.2+pow(g,14.)*.16)*guc;
+        vec2 s=floor(v.xz/(v.y+.35)*170.); float z=h(s); c+=vec3(.9,.95,1.)*step(.9965,z)*smoothstep(.08,.35,y)*smoothstep(.75,1.,gece)*(.35+.65*h(s+7.));
+        gl_FragColor=vec4(c,1.); #include <colorspace_fragment>
+      }`.replace('#include', '\n#include').replace('fragment>', 'fragment>\n') }));
+  gok.frustumCulled = false; gok.renderOrder = -10; S.add(gok);
+
+  // yansıma ortamı: açık gök, parlak ufuk, koyu zemin
+  { const e = new T.Scene(), g = new T.Mesh(new T.SphereGeometry(10, 24, 16), new T.ShaderMaterial({ side: T.BackSide, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);} ', fragmentShader: 'varying vec3 d; void main(){ vec3 v=normalize(d); vec3 c=mix(vec3(1.35),vec3(.62,.74,.95),smoothstep(0.,.75,v.y)); c=mix(vec3(.3,.31,.33),c,smoothstep(-.06,.05,v.y)); c+=vec3(3.)*smoothstep(.9,.97,dot(v,normalize(vec3(.3,.8,.6)))); gl_FragColor=vec4(c,1.);} ' }));
+    e.add(g); const pm = new T.PMREMGenerator(R); S.environment = pm.fromScene(e, 0.02).texture; pm.dispose(); }
+
+  const gunes = new T.DirectionalLight('#fff', 3); gunes.castShadow = true; gunes.shadow.mapSize.set(2048, 2048); gunes.shadow.bias = -0.0004; gunes.shadow.normalBias = 0.035; gunes.shadow.radius = 3; S.add(gunes, gunes.target);
+  const yari = new T.HemisphereLight('#fff', '#777', 1); S.add(yari);
+  const nokta = new T.PointLight('#fff', 0, 40, 1.4); S.add(nokta);
+
+  const D = dunyaKur(); S.add(D.kok);
+  const A = minibusYap(); S.add(A.kok);
+  // far huzmesi: yola düşen ışık ve havadaki koni
+  const isTex = parilti('255,238,205'), yer = new T.Mesh(new T.PlaneGeometry(13, 6).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: isTex, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending })); yer.position.set(8.2, 0.12, 0); yer.renderOrder = 1; A.kok.add(yer);
+  const halo = [1, -1].map(s => { const o = new T.Sprite(new T.SpriteMaterial({ map: isTex, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false })); o.position.set(3.02, 0.98, s * 0.68); o.scale.setScalar(1.5); A.kok.add(o); return o; });
+  const stopIsik = [1, -1].map(s => { const o = new T.Sprite(new T.SpriteMaterial({ map: parilti('255,40,40'), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false })); o.position.set(-3.42, 1.25, s * 0.92); o.scale.setScalar(1.1); A.kok.add(o); return o; });
+
+  const st = { ust: new T.Color(), orta: new T.Color(), ufuk: new T.Color(), gunes: new T.Color(), yon: new T.Vector3(), gs: 1, ort: 1, gece: 0 };
+  let w = 1, h = 1, dikey = false, oran = 1, simdi = 12, hedefC = 0, c = -1, hiz = 0, pitch = 0, pv = 0, donus = 0, korna = 0, secili = null, vurgu = 0, golge = 2048, kare = 0;
+  const v = new T.Vector3(), beyaz = new T.Color('#fff'), gri = new T.Color('#8f959b');
+
+  function boyut() {
+    w = tuval.clientWidth || innerWidth; h = tuval.clientHeight || innerHeight; dikey = w / h < 0.85; oran = Math.min(devicePixelRatio || 1, dikey ? 2 : 1.75);
+    R.setPixelRatio(oran * kalite); R.setSize(w, h, false); K.aspect = w / h;
+  }
+  let kalite = 1;
+
+  function saatAl(c) { if (c <= 5.65) return ara(SAAT, c); const s = simdi < 19 ? simdi + 24 : simdi; return lerp(19, s, smooth(5.65, 6.2, c)) % 24; }
+
+  function yerlestir(dt, t) {
+    const x = ara(KONUM, c), z = c < 3.7 ? 2.3 : ara(SERIT, c), eskiX = A.kok.position.x;
+    const saat = saatAl(c); isikAl(saat, st);
+    const icerde = smooth(3.9, 4.02, c) * (1 - smooth(4.97, 5.06, c)), gece = st.gece * (1 - icerde);
+    // araç dinamiği: gazda burun kalkar, frende dalar
+    const vx = dt > 0 ? (x - eskiX) / dt : 0, iv = clamp((vx - hiz) / Math.max(dt, 0.008), -60, 60); hiz = lerp(hiz, vx, 1 - Math.exp(-dt * 9));
+    if (!azHareket) { pv += (-pitch * 70 - pv * 9 + clamp(iv * 0.02, -0.55, 0.55)) * Math.min(dt, 0.033); pitch = clamp(pitch + pv * Math.min(dt, 0.033), -0.03, 0.03); }
+    A.kok.position.set(x, 0.03 + ara(LIFT, c), z);
+    const p = ara(PATLA, c), lf = ara(LIFT, c), rolanti = azHareket || lf > 0.01 ? 0 : Math.sin(t * 31) * 0.0016;
+    for (const k in A.kat) { const g = A.kat[k]; g.position.y = KAT[k] * p; if (k !== 'aks') { g.rotation.z = pitch; g.position.y += rolanti + (lf > 0.02 && p < 0.01 ? 0.05 : 0); } }
+    A.kat.aks.position.y = KAT.aks * p;
+    if (Math.abs(x - eskiX) < 60) donus -= (x - eskiX) / 0.36;
+    for (const o of A.tekerler) { o.rotation.z = donus; o.position.y = 0.36 - p * 0.55 - smooth(0, 0.5, lf) * 0.07; o.position.z = o.userData.z + o.userData.s * p * 0.72; }
+    D.lift.position.y = 0.2 + lf + smooth(0, 0.2, lf) * 0.1 - p * 3; D.lift.visible = D.kolon.visible = c > 3.4 && c < 5.6 && p < 0.97; D.kolon.position.y = -4.6 * p; { const q = smooth(3.72, 4.0, c) * (1 - smooth(5.0, 5.12, c)); D.cati.position.y = q * 34; D.cati.visible = c > 2.5 && q < 0.999; }
+    D.kv.kok.visible = c < 1.3; D.filolar[0].kok.visible = D.filolar[1].kok.visible = c > 2.2;
+
+    // ışık
+    const u = gok.material.uniforms; u.ust.value.copy(st.ust); u.orta.value.copy(st.orta); u.ufuk.value.copy(st.ufuk); u.gunes.value.copy(st.gunes); u.yon.value.copy(st.yon); u.gece.value = st.gece; u.guc.value = 1 - st.gece * 0.6;
+    S.fog.color.copy(st.ufuk).lerp(st.orta, 0.12); S.fog.density = lerp(lerp(0.0054, 0.0042, smooth(2.8, 3.1, c) * (1 - smooth(3.7, 4, c))), 0.0058, icerde);
+    const genis = smooth(4.98, 5.12, c) * (1 - smooth(5.7, 5.95, c)), ox = genis * -16 + smooth(2.9, 3.1, c) * (1 - smooth(3.65, 3.85, c)) * 9;
+    const gy = st.yon; v.set(lerp(gy.x, 0.25, icerde), lerp(gy.y, 0.9, icerde), lerp(gy.z, 0.5, icerde)).normalize();
+    gunes.target.position.set(x + ox, 0, z); gunes.position.copy(gunes.target.position).addScaledVector(v, 70); gunes.color.copy(st.gunes).lerp(beyaz, icerde); gunes.intensity = lerp(st.gs, 1.5, icerde);
+    const e = genis > 0.02 ? 42 : c > 2.95 && c < 3.75 ? 26 : 15, sc = gunes.shadow.camera; if (sc.right !== e) { sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.near = 5; sc.far = 160; sc.updateProjectionMatrix(); }
+    yari.color.copy(st.orta).lerp(beyaz, 0.6 + icerde * 0.35); yari.groundColor.copy(st.ufuk).multiplyScalar(0.42).lerp(gri, 0.45 + icerde * 0.4); yari.intensity = lerp(st.ort, 1.15, icerde); S.environmentIntensity = lerp(0.62 * (1 - st.gece * 0.55), 0.6, icerde);
+    nokta.position.set(x + 2.5, 3.2, z + 5.5); nokta.color.copy(st.gunes).lerp(beyaz, 0.5); nokta.intensity = gece * 26;
+    const f = Math.max(gece, korna > 0.05 ? 1 : 0); A.far.emissiveIntensity = f * 2.4 + 0.02; yer.material.opacity = gece * 0.5; halo.forEach(o => (o.material.opacity = f * 0.75)); A.ic.emissiveIntensity = gece * 0.55;
+    const fren = clamp(-iv * 0.02, 0, 1); A.stop.emissiveIntensity = Math.max(gece * 0.8, fren * 2.2); stopIsik.forEach(o => (o.material.opacity = Math.max(gece * 0.25, fren * 0.7) * (1 - icerde)));
+    D.filolar.forEach(q => { q.far.emissiveIntensity = gece * 2; q.stop.emissiveIntensity = gece * 0.9; }); D.huzme.material.opacity = st.gece * 0.55; D.camMat.emissiveIntensity = st.gece * 0.95; 
+
+    // kamera
+    const KS = dikey ? KAM_D : KAM_Y, a = i => ara(KS, c, i); let az = a(1), el = a(2), uz = a(3), hx = a(4), hy = a(5), hz = a(6), fov = a(7), sx = a(8), sy = a(9);
+    if (dikey) uz *= clamp(0.46 / (w / h), 0.72, 1.12); else if (w / h < 1.4) { uz *= lerp(1.28, 1, clamp((w / h - 0.85) / 0.55)); sx *= clamp((w / h - 0.85) / 0.55); }
+    if (vurgu > 0.001 && secili) { const q = PARCA[secili]; const kk = KAT[q[0]] ?? KAT.aks; hx = lerp(hx, q[1] * 0.55, vurgu); hy = lerp(hy, q[2] + kk + 1.1, vurgu * 0.45); hz = lerp(hz, 0, vurgu); uz *= lerp(1, dikey ? 0.86 : 0.82, vurgu); az = lerp(az, secili === 'makas' ? 98 : secili === 'beyin' ? 32 : secili === 'bakim' ? 80 : 50, vurgu * 0.8); }
+    if (!azHareket) { az += Math.sin(t * 0.21) * 0.8; el += Math.sin(t * 0.17 + 1) * 0.35; }
+    const ra = (az * Math.PI) / 180, re = (el * Math.PI) / 180, hzl = azHareket ? 0 : clamp(hiz * 0.012, -1.2, 1.2);
+    v.set(x + hx - hzl, hy, z + hz); K.position.set(v.x + uz * Math.cos(re) * Math.cos(ra), Math.max(0.55, v.y + uz * Math.sin(re)), v.z + uz * Math.cos(re) * Math.sin(ra)); K.fov = fov; K.lookAt(v);
+    K.setViewOffset(w, h, -sx * w, sy * h, w, h); K.updateProjectionMatrix();
+    gok.position.copy(K.position);
+    return saat;
+  }
+
+  // düşük kare hızında kendini hafifletir
+  let ort = 16, ilk = 0;
+  function olc(ms) { if (++ilk < 20 || ms > 400) return; ort = lerp(ort, ms, 0.06); if (ort > 34 && kalite > 0.5) { kalite = Math.max(0.5, kalite - 0.17); if (kalite < 0.7 && golge > 1024) { golge = 1024; gunes.shadow.mapSize.set(1024, 1024); gunes.shadow.map?.dispose(); gunes.shadow.map = null; } boyut(); ort = 20; ilk = 0; } }
+
+  const api = {
+    boyut, get dikey() { return dikey; }, get c() { return c; },
+    hedef(x) { hedefC = x; }, simdi(s) { simdi = s; }, sec(p) { secili = p ?? secili; api.acik = !!p; }, acik: false, korna() { korna = 1; },
+    atla(x) { hedefC = c = x; A.kok.position.x = ara(KONUM, c); hiz = 0; },
+    kare(dt, t) {
+      if (c < 0) api.atla(hedefC);
+      olc(dt * 1000); dt = Math.min(dt, 0.1);
+      c = azHareket ? hedefC : lerp(c, hedefC, 1 - Math.exp(-dt * 6.5)); if (Math.abs(c - hedefC) < 1e-5) c = hedefC;
+      vurgu = lerp(vurgu, api.acik && c > 4.2 && c < 4.82 ? 1 : 0, azHareket ? 1 : 1 - Math.exp(-dt * 5)); korna = Math.max(0, korna - dt * 1.6);
+      const saat = yerlestir(dt, t); if (!azHareket) for (const f of D.don) f(t, dt);
+      R.render(S, K); kare++; return saat;
+    },
+    noktalar() { // parça düğmelerinin ekrandaki yeri
+      const p = ara(PATLA, c), o = {}; if (p < 0.6) return null;
+      for (const k in PARCA) { const [kat, x, y, z] = PARCA[k], q = kat === 'tekerAks' ? KAT.aks : KAT[kat]; v.set(A.kok.position.x + x, A.kok.position.y + y + q * p, A.kok.position.z + z).project(K); o[k] = [(v.x * 0.5 + 0.5) * w, (-v.y * 0.5 + 0.5) * h]; } return o;
+    },
+    aracta(px, py) { const s = new T.Raycaster(); s.setFromCamera(new T.Vector2((px / w) * 2 - 1, 1 - (py / h) * 2), K); return s.ray.intersectsBox(new T.Box3().setFromCenterAndSize(A.kok.position.clone().add(new T.Vector3(0, 1.4, 0)), new T.Vector3(6.6, 2.8, 2.2))); },
+    get gok() { return '#' + st.orta.clone().lerp(st.ust, dikey ? 0.55 : 0.25).getHexString(); }, get murekkep() { return st.gece > 0.45; }, bilgi: () => R.info.render,
+  };
+  boyut(); api.atla(0); R.compile(S, K); return api;
+}
