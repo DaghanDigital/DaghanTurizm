@@ -79,10 +79,10 @@ function govde(spec, az = false) { // az: uzaktan görülen filo için hafif ör
   // yan yüzler
   const Q = S.map(p => [p.x - p.nx * r, p.y - p.ny * r]), xs = Q.map(q => q[0]), x0 = Math.min(...xs) + 1e-3, x1 = Math.max(...xs) - 1e-3;
   const span = x => { let lo = 9, hi = -9; for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length]; if ((a[0] - x) * (b[0] - x) <= 0 && a[0] !== b[0]) { const y = lerp(a[1], b[1], (x - a[0]) / (b[0] - a[0])); lo = Math.min(lo, y); hi = Math.max(hi, y); } } return [lo, hi]; };
-  const nx = az ? 30 : 84, ny = az ? 7 : 18;
-  const yan = (sgn, iceri = 0) => {
+  const cx = spec.camlar.flat().map(p => p[0]), cy = spec.camlar.flat().map(p => p[1]), cam = [Math.min(...cx) - 0.12, Math.max(...cx) + 0.12, Math.min(...cy) - 0.08, Math.max(...cy) + 0.08];
+  const yan = (sgn, iceri = 0) => { const nx = iceri ? (az ? 12 : 44) : az ? 20 : 64, ny = iceri ? (az ? 3 : 6) : az ? 5 : 14;
     const P = [], U = [], I = [];
-    for (let i = 0; i <= nx; i++) { const x = lerp(x0, x1, i / nx), [lo, hi] = span(x);
+    for (let i = 0; i <= nx; i++) { const x = iceri ? lerp(Math.max(x0, cam[0]), Math.min(x1, cam[1]), i / nx) : lerp(x0, x1, i / nx); let [lo, hi] = span(x); if (iceri) { lo = Math.max(lo, cam[2]); hi = Math.max(lo + 1e-3, Math.min(hi, cam[3])); }
       for (let j = 0; j <= ny; j++) { const y = lerp(lo, hi, j / ny); P.push(...bend(x, y, sgn * (W - iceri))); U.push((x - spec.X0) / (spec.X1 - spec.X0), y / H); } }
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const a = i * (ny + 1) + j, b = a + ny + 1; sgn > 0 ? I.push(a, b, a + 1, b, b + 1, a + 1) : I.push(a, a + 1, b, b, a + 1, b + 1); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g;
@@ -209,17 +209,17 @@ const otobus = {
 };
 
 /* ---------- tekerlek ---------- */
-function tekerGeo(r, w, az = false) {
-  const n = az ? 14 : 30, k6 = az ? 3 : 6;
+function tekerGeo(r, w, az = false) { // az: filo; yalnız dıştan görünen yüzü
+  const n = az ? 12 : 26, k6 = az ? 3 : 5;
   const b = new Batch(), pr = [[r * 0.62, -w / 2 + 0.01], [r * 0.72, -w / 2], [r * 0.93, -w / 2 + 0.012], [r, -w / 2 + 0.05], [r, w / 2 - 0.05], [r * 0.93, w / 2 - 0.012], [r * 0.72, w / 2], [r * 0.62, w / 2 - 0.01]].map(([a, y]) => new T.Vector2(a, y));
   b.add(new T.LatheGeometry(pr, n), '#1a1b1d', M(0, 0, 0, Math.PI / 2));
-  if (!az) for (let i = 0; i < 30; i++) { const a = (i / 30) * 2 * Math.PI; b.add(box(0.012, 0.02, w * 0.72), '#0e0f10', M(Math.cos(a) * (r - 0.004), Math.sin(a) * (r - 0.004), 0, 0, 0, a)); }
-  for (const s of [1, -1]) {
-    b.add(cyl(r * 0.64, r * 0.64, 0.02, n), '#8f959a', M(0, 0, s * w * 0.3, Math.PI / 2));
-    b.add(new T.TorusGeometry(r * 0.62, 0.014, k6, n), '#c3c8cb', M(0, 0, s * w * 0.44));
-    for (let i = 0; i < 10; i++) { const a = (i / 10) * 2 * Math.PI; b.add(cyl(r * 0.075, r * 0.075, 0.024, az ? 5 : 10), '#17191b', M(Math.cos(a) * r * 0.47, Math.sin(a) * r * 0.47, s * w * 0.3, Math.PI / 2)); }
-    b.add(cyl(r * 0.24, r * 0.3, 0.06, az ? 8 : 18), '#aab0b4', M(0, 0, s * w * 0.36, s * Math.PI / 2));
-    if (!az) for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * Math.PI + 0.3; b.add(cyl(0.013, 0.013, 0.05, 6), '#5c6165', M(Math.cos(a) * r * 0.24, Math.sin(a) * r * 0.24, s * w * 0.42, Math.PI / 2)); }
+  if (!az) for (let i = 0; i < 26; i++) { const a = (i / 26) * 2 * Math.PI; b.add(box(0.012, 0.02, w * 0.72), '#0e0f10', M(Math.cos(a) * (r - 0.004), Math.sin(a) * (r - 0.004), 0, 0, 0, a)); }
+  for (const s of az ? [1] : [1, -1]) {
+    b.add(new T.CircleGeometry(r * 0.64, n), '#8f959a', M(0, 0, s * w * 0.31, 0, s > 0 ? 0 : Math.PI));
+    if (!az) b.add(new T.TorusGeometry(r * 0.62, 0.014, k6, n), '#c3c8cb', M(0, 0, s * w * 0.44));
+    if (!az || s > 0) for (let i = 0; i < (az ? 5 : 10); i++) { const a = (i / (az ? 5 : 10)) * 2 * Math.PI; b.add(new T.CircleGeometry(r * (az ? 0.11 : 0.075), az ? 5 : 9), '#17191b', M(Math.cos(a) * r * 0.47, Math.sin(a) * r * 0.47, s * w * 0.32, 0, s > 0 ? 0 : Math.PI)); }
+    b.add(cyl(r * 0.24, r * 0.3, 0.06, az ? 6 : 14), '#aab0b4', M(0, 0, s * w * 0.36, s * Math.PI / 2));
+    if (!az) for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * Math.PI + 0.3; b.add(cyl(0.013, 0.013, 0.05, 5), '#5c6165', M(Math.cos(a) * r * 0.24, Math.sin(a) * r * 0.24, s * w * 0.42, Math.PI / 2)); }
   }
   return b.build();
 }
@@ -229,7 +229,7 @@ function yay(L, h, w, t) { // yaprak makas
   const g = new T.BoxGeometry(L, t, w, 14, 1, 1), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const u = p.getX(i) / (L / 2); p.setY(i, p.getY(i) - h * (1 - u * u)); } g.computeVertexNormals(); return g;
 }
-const boru = (pts, r, s = 8) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), 40, r, s);
+const boru = (pts, r, s = 6, n = 20) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), n, r, s);
 
 function mekanik() {
   const guc = new Batch(), aks = new Batch(), kabin = new Batch(), taban = new Batch(), X = Math.PI / 2;
@@ -246,7 +246,7 @@ function mekanik() {
   for (const s of [1, -1]) {
     aks.add(yay(1.35, 0.17, 0.08, 0.018), '#474d53', M(-1.78, 0.6, s * 0.62)).add(yay(1.1, 0.14, 0.08, 0.018), '#565c62', M(-1.78, 0.555, s * 0.62)).add(yay(0.8, 0.09, 0.08, 0.018), '#474d53', M(-1.78, 0.49, s * 0.62)).add(rbox(0.12, 0.13, 0.12, 0.02), '#2a2e33', M(-1.78, 0.4, s * 0.62));
     aks.add(cyl(0.035, 0.035, 0.42, 12), KIRMIZI, M(-2.05, 0.62, s * 0.5, 0.15 * s, 0, 0.35)).add(cyl(0.02, 0.02, 0.6, 10), '#c9ced1', M(-2.05, 0.62, s * 0.5, 0.15 * s, 0, 0.35));
-    aks.add(boru([...Array(41)].map((_, i) => { const a = (i / 40) * 5.5 * 2 * Math.PI; return [2.02 + Math.cos(a) * 0.075, 0.5 + (i / 40) * 0.4, s * 0.66 + Math.sin(a) * 0.075]; }), 0.011, 6), KIRMIZI).add(cyl(0.03, 0.03, 0.55, 12), '#c9ced1', M(2.02, 0.7, s * 0.66)).add(rbox(0.4, 0.05, 0.12, 0.02), '#3a4046', M(2.02, 0.32, s * 0.5));
+    aks.add(boru([...Array(41)].map((_, i) => { const a = (i / 40) * 5.5 * 2 * Math.PI; return [2.02 + Math.cos(a) * 0.075, 0.5 + (i / 40) * 0.4, s * 0.66 + Math.sin(a) * 0.075]; }), 0.011, 5, 110), KIRMIZI).add(cyl(0.03, 0.03, 0.55, 12), '#c9ced1', M(2.02, 0.7, s * 0.66)).add(rbox(0.4, 0.05, 0.12, 0.02), '#3a4046', M(2.02, 0.32, s * 0.5));
     for (const x of [2.02, -1.78]) aks.add(cyl(0.19, 0.19, 0.03, 28), '#c4cacd', M(x, 0.36, s * 0.76, X)).add(cyl(0.09, 0.09, 0.07, 16), '#6b7177', M(x, 0.36, s * 0.79, X)).add(rbox(0.12, 0.2, 0.1, 0.03), KIRMIZI, M(x - 0.17, 0.4, s * 0.76));
   }
   aks.add(cyl(0.05, 0.05, 1.4, 14), '#3a4046', M(-1.78, 0.36, 0, X)).add(new T.SphereGeometry(0.17, 18, 12), '#4b5157', M(-1.78, 0.38, 0, 0, 0, 0, 1, 1, 0.9)).add(rbox(0.12, 0.1, 1.05, 0.03), '#3a4046', M(2.02, 0.36, 0));
@@ -255,7 +255,7 @@ function mekanik() {
   for (const s of [1, -1]) taban.add(rbox(5.6, 0.11, 0.09, 0.02), '#22262a', M(-0.35, 0.76, s * 0.46));
   for (const x of [-3, -2.4, -1.1, 0.2, 1.3]) taban.add(rbox(0.09, 0.08, 1.0, 0.02), '#22262a', M(x, 0.76, 0));
   // koltuklar, direksiyon
-  const kol = (x, z, renk = '#a8202f') => kabin.add(rbox(0.44, 0.13, 0.43, 0.05), renk, M(x, 1.2, z)).add(rbox(0.13, 0.62, 0.43, 0.05), renk, M(x - 0.24, 1.5, z, 0, 0, 0.16)).add(rbox(0.11, 0.17, 0.27, 0.04), '#23272c', M(x - 0.31, 1.88, z, 0, 0, 0.16)).add(box(0.3, 0.26, 0.05), '#22262a', M(x, 1.03, z));
+  const kol = (x, z, renk = '#a8202f') => kabin.add(rbox(0.44, 0.13, 0.43, 0.05, 1), renk, M(x, 1.2, z)).add(rbox(0.13, 0.62, 0.43, 0.05, 1), renk, M(x - 0.24, 1.5, z, 0, 0, 0.16)).add(rbox(0.11, 0.17, 0.27, 0.04, 1), '#23272c', M(x - 0.31, 1.88, z, 0, 0, 0.16)).add(box(0.3, 0.26, 0.05), '#22262a', M(x, 1.03, z));
   for (let i = 0; i < 5; i++) { const x = -0.12 - i * 0.68; for (const z of [-0.68, -0.22, 0.66]) if (!(i < 1 && z > 0)) kol(x, z); }
   kol(1.05, -0.5, '#2c3238'); kol(1.05, 0.5, '#2c3238');
   kabin.add(rbox(0.4, 0.3, 1.78, 0.09), '#2b3036', M(1.75, 1.33, 0)).add(new T.TorusGeometry(0.19, 0.018, 8, 26), '#14171a', M(1.45, 1.52, -0.5, 0, X, 0)).add(cyl(0.02, 0.02, 0.3, 8), '#14171a', M(1.6, 1.44, -0.5, 0, 0, 1.0)).add(rbox(0.03, 0.14, 0.24, 0.01), '#101315', M(1.54, 1.55, -0.02));
@@ -264,7 +264,9 @@ function mekanik() {
 
 /* ---------- birleştir ---------- */
 const std = o => new T.MeshStandardMaterial({ roughness: 0.32, metalness: 0, ...o });
-function malzeme(spec, seffaf) {
+const malzemeDeposu = new Map();
+function malzeme(spec, seffaf) { const ad = `${spec.W}${seffaf}`; if (!malzemeDeposu.has(ad)) malzemeDeposu.set(ad, malzemeKur(spec, seffaf)); return malzemeDeposu.get(ad); }
+function malzemeKur(spec, seffaf) {
   const tex = (w, h, f, i) => { const k = `${spec.W}${f.name}${i}${f.name ? '' : seffaf}`; if (!boyaDeposu.has(k)) boyaDeposu.set(k, canvas(w, h, c => f(c, w, h, i))); return boyaDeposu.get(k); };
   const m = {
     sag: std({ map: yanBoya(spec, false), alphaTest: 0.5 }), sol: std({ map: yanBoya(spec, true), alphaTest: 0.5 }), boya: std({ color: BEYAZ }),
@@ -278,40 +280,57 @@ function malzeme(spec, seffaf) {
   return m;
 }
 function donati(spec, az = false) { // ayna, klima, çamurluk
-  const b = new Batch(), van = spec === minibus, q = az ? 1 : 3;
+  const b = new Batch(), van = spec === minibus, q = az ? 0 : 2, rb = (w, h, e, r, k = az ? 0 : 1) => k ? rbox(w, h, e, r, k) : box(w, h, e), kn = az ? 8 : 18;
   for (const s of [1, -1]) {
-    if (van) b.add(rbox(0.12, 0.42, 0.24, 0.05, q), '#16181b', M(1.72, 1.62, s * 1.24)).add(rbox(0.1, 0.13, 0.05, 0.02), '#ef7d1c', M(1.74, 1.55, s * 1.36)).add(rbox(0.07, 0.07, 0.2, 0.02), '#16181b', M(1.72, 1.5, s * 1.08)).add(box(0.01, 0.34, 0.18), '#9fb4c0', M(1.657, 1.63, s * 1.24));
-    else b.add(rbox(0.16, 0.62, 0.22, 0.07, q), BEYAZ, M(4.95, 2.45, s * 1.3)).add(boru([[4.5, 3.0, s * 1.1], [4.85, 3.05, s * 1.28], [4.95, 2.75, s * 1.3]], 0.035), '#16181b');
-    for (const x of spec.teker) { const R = spec.tr + 0.1; b.add(new T.TorusGeometry(R, 0.028, az ? 3 : 6, az ? 10 : 24, Math.PI), '#26292d', M(x, spec.tr + 0.01, s * (spec.W - 0.01))).add(new T.CylinderGeometry(R, R, 0.34, az ? 10 : 24, 1, true, Math.PI / 2, Math.PI).scale(-1, 1, 1), '#0c0d0e', M(x, spec.tr, s * (spec.W - 0.18), Math.PI / 2)); }
+    if (van) b.add(rb(0.12, 0.42, 0.24, 0.05, q), '#16181b', M(1.72, 1.62, s * 1.24)).add(rb(0.1, 0.13, 0.05, 0.02), '#ef7d1c', M(1.74, 1.55, s * 1.36)).add(rb(0.07, 0.07, 0.2, 0.02), '#16181b', M(1.72, 1.5, s * 1.08)).add(box(0.01, 0.34, 0.18), '#9fb4c0', M(1.657, 1.63, s * 1.24));
+    else b.add(rb(0.16, 0.62, 0.22, 0.07, q), BEYAZ, M(4.95, 2.45, s * 1.3)).add(boru([[4.5, 3.0, s * 1.1], [4.85, 3.05, s * 1.28], [4.95, 2.75, s * 1.3]], 0.035, 4, 5), '#16181b');
+    for (const x of spec.teker) { const R = spec.tr + 0.1; b.add(new T.TorusGeometry(R, 0.028, az ? 3 : 5, az ? 7 : 18, Math.PI), '#26292d', M(x, spec.tr + 0.01, s * (spec.W - 0.01))).add(new T.CylinderGeometry(R, R, 0.34, kn, 1, true, Math.PI / 2, Math.PI).scale(-1, 1, 1), '#0c0d0e', M(x, spec.tr, s * (spec.W - 0.18), Math.PI / 2)); }
   }
-  if (van) { b.add(cyl(0.3, 0.42, 0.14, az ? 12 : 26), '#d8cfae', M(-0.4, 2.86, 0)).add(rbox(1.3, 0.05, 0.05, 0.02), '#dfe2e1', M(-1.9, 2.79, 0.5)).add(rbox(1.3, 0.05, 0.05, 0.02), '#dfe2e1', M(-1.9, 2.79, -0.5)).add(cyl(0.006, 0.006, 0.5, 5), '#1b1d20', M(0.6, 2.86, 0.3, 0, 0, 0.5)); for (const z of [-0.34, 0.34]) b.add(rbox(0.12, 0.02, 0.34, 0.01), '#1b1e21', M(2.2, 1.402, z, 0, 0, -0.335)); }
-  else b.add(rbox(1.7, 0.18, 1.5, 0.08), '#e4e7e6', M(0.6, 3.36, 0)).add(rbox(0.9, 0.12, 0.9, 0.05), '#dfe2e1', M(-2.6, 3.34, 0));
+  if (van) { b.add(cyl(0.3, 0.42, 0.14, az ? 8 : 22), '#d8cfae', M(-0.4, 2.86, 0)).add(rb(1.3, 0.05, 0.05, 0.02), '#dfe2e1', M(-1.9, 2.79, 0.5)).add(rb(1.3, 0.05, 0.05, 0.02), '#dfe2e1', M(-1.9, 2.79, -0.5)).add(cyl(0.006, 0.006, 0.5, 5), '#1b1d20', M(0.6, 2.86, 0.3, 0, 0, 0.5)); for (const z of [-0.34, 0.34]) b.add(rb(0.12, 0.02, 0.34, 0.01), '#1b1e21', M(2.2, 1.402, z, 0, 0, -0.335)); }
+  else b.add(rb(1.7, 0.18, 1.5, 0.08), '#e4e7e6', M(0.6, 3.36, 0)).add(rb(0.9, 0.12, 0.9, 0.05), '#dfe2e1', M(-2.6, 3.34, 0));
   return b.build();
 }
 
-export function minibusYap() { // ana araç: açılan katmanlarıyla
-  const s = minibus, g = govde(s), m = malzeme(s, true), mk = mekanik(), kok = new T.Group(), kat = {};
+/* Gölge kalıbı: ekranda görünmez, güneşe karşı aracın yerine geçer. Gölge aynı kalır, üçgen sayısı yüzde birine iner. */
+const kalipMal = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+function golgeKalibi(spec, ince) {
+  const S = siluet(spec.pts, ince ? 4 : 1, 99), n = S.length, w = spec.W * 0.95, P = [], I = [], u = (y, z) => z * (1 - spec.tumble * smooth(spec.belt, spec.H, y));
+  for (const z of [w, -w]) for (const p of S) { const x = p.x - p.nx * 0.03, y = p.y - p.ny * 0.03; P.push(x, y, u(y, z)); }
+  for (let i = 0; i < n; i++) { const a = i, b = (i + 1) % n; I.push(a, b, a + n, b, b + n, a + n); if (i > 0 && i < n - 1) I.push(0, i + 1, i, n, n + i, n + i + 1); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+  const nr = g.attributes.normal, ps = g.attributes.position; let yon = 0; for (let i = 0; i < n; i++) yon += Math.sign(nr.getZ(i) * ps.getZ(i)) || 0; if (yon < 0) { for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; g.setIndex(I); }
+  return g;
+}
+
+export function* minibusYap() { // ana araç: açılan katmanlarıyla; parça parça kurulur ki sayfa donmasın
+  const s = minibus, g = govde(s), kok = new T.Group(), kat = {}; yield;
+  const m = malzeme(s, true); yield; const mk = mekanik(); yield;
   for (const ad of ['kabuk', 'kabin', 'taban', 'guc', 'aks']) { kat[ad] = new T.Group(); kok.add(kat[ad]); }
-  const ek = (grup, geo, mat, golge = true) => { const o = new T.Mesh(geo, mat); o.castShadow = golge; o.receiveShadow = true; kat[grup].add(o); return o; };
+  const ek = (grup, geo, mat) => { const o = new T.Mesh(geo, mat); o.receiveShadow = grup !== 'kabin'; kat[grup].add(o); return o; };
   ek('kabuk', g.sag, m.sag); ek('kabuk', g.sol, m.sol); const bo = m.boya; bo.side = T.DoubleSide;
   ek('kabuk', g.parca.kaput, bo); ek('kabuk', g.parca.tavan, bo); ek('kabuk', g.parca.burun, m.burun); ek('kabuk', g.parca.alin, m.alin); ek('kabuk', g.parca.arka, m.arka);
-  for (const [ge, ma] of [[g.camSag, m.camSag], [g.camSol, m.camSol], [g.parca.oncam, m.oncam]]) ek('kabuk', ge, ma, false).renderOrder = 2;
-  ek('kabuk', donati(s), m.trim);
+  for (const [ge, ma] of [[g.camSag, m.camSag], [g.camSol, m.camSol], [g.parca.oncam, m.oncam]]) ek('kabuk', ge, ma).renderOrder = 2;
+  ek('kabuk', donati(s), m.trim); yield;
+  const golge = new T.Mesh(golgeKalibi(s, true), kalipMal); golge.castShadow = true; kat.kabuk.add(golge);
   const met = std({ vertexColors: true, roughness: 0.38, metalness: 0.35 }), ic = std({ vertexColors: true, roughness: 0.8, emissive: '#ffb066', emissiveIntensity: 0 });
   ek('kabin', mk.kabin, ic); ek('taban', mk.taban, met); ek('guc', mk.guc, met); ek('aks', mk.aks, met);
-  const tg = tekerGeo(s.tr, s.tw), tekerler = [];
-  for (const x of s.teker) for (const z of [1, -1]) { const o = new T.Mesh(tg, m.teker); o.position.set(x, s.tr, z * (s.W - s.tw / 2 - 0.02)); o.castShadow = o.receiveShadow = true; o.userData = { x, z: z * (s.W - s.tw / 2 - 0.02), s: z }; kok.add(o); tekerler.push(o); }
+  const tg = tekerGeo(s.tr, s.tw), tk = cyl(s.tr, s.tr, s.tw, 12).rotateX(Math.PI / 2), tekerler = [];
+  for (const x of s.teker) for (const z of [1, -1]) { const o = new T.Mesh(tg, m.teker), k = new T.Mesh(tk, kalipMal); k.castShadow = true; o.add(k); o.position.set(x, s.tr, z * (s.W - s.tw / 2 - 0.02)); o.receiveShadow = true; o.userData = { x, z: z * (s.W - s.tw / 2 - 0.02), s: z }; kok.add(o); tekerler.push(o); }
   return { kok, kat, tekerler, far: m.burun, stop: m.arka, ic, spec: s };
 }
 
-export function filoYap(tur, adet) { // aynı araçtan çok sayıda (tek çizim çağrısıyla)
-  const s = tur === 'otobus' ? otobus : minibus, g = govde(s, true), m = malzeme(s, false), kok = new T.Group(), hepsi = [];
-  const ek = (geo, mat, golge) => { const o = new T.InstancedMesh(geo, mat, adet); o.castShadow = golge; o.receiveShadow = false; o.frustumCulled = false; kok.add(o); hepsi.push(o); };
-  const p = g.parca; ek(g.sag, m.sag, true); ek(g.sol, m.sol, true); ek(p.kaput ? birlesik([p.kaput, p.tavan]) : p.tavan, m.boya, true); ek(p.burun, m.burun, true); ek(p.alin, m.alin); ek(p.arka, m.arka, true); ek(p.oncam, m.oncam); ek(g.camSag, m.camSag); ek(g.camSol, m.camSol); ek(donati(s, true), m.trim);
-  const tg = tekerGeo(s.tr, s.tw, true), ms = []; // tekerlekler tek parça
-  for (const x of s.teker) for (const z of [1, -1]) ms.push(M(x, s.tr, z * (s.W - s.tw / 2 - 0.02)));
-  ek(tekerBirlestir(tg, ms), m.teker);
-  return { kok, far: m.burun, stop: m.arka, yer: (i, mat) => hepsi.forEach(o => { o.setMatrixAt(i, mat); o.instanceMatrix.needsUpdate = true; }) };
+const filoDeposu = new Map();
+function filoGeo(s) { // tek araçlık hafif örgü; bütün filolar bunu paylaşır
+  if (filoDeposu.has(s)) return filoDeposu.get(s);
+  const g = govde(s, true), p = g.parca, tg = tekerGeo(s.tr, s.tw, true), ms = [];
+  for (const x of s.teker) for (const z of [1, -1]) ms.push(M(x, s.tr, z * (s.W - s.tw / 2 - 0.02), 0, z > 0 ? 0 : Math.PI));
+  const o = { sag: g.sag, sol: g.sol, boya: p.kaput ? birlesik([p.kaput, p.tavan]) : p.tavan, burun: p.burun, alin: p.alin, arka: p.arka, oncam: p.oncam, camSag: g.camSag, camSol: g.camSol, trim: donati(s, true), teker: tekerBirlestir(tg, ms), kalip: golgeKalibi(s, false) };
+  filoDeposu.set(s, o); return o;
+}
+export function filoYap(tur, yerler) { // aynı araçtan çok sayıda; yerler: [x, z, yön]
+  const s = tur === 'otobus' ? otobus : minibus, g = filoGeo(s), m = malzeme(s, false), kok = new T.Group(), n = yerler.length;
+  for (const k in g) { const o = new T.InstancedMesh(g[k], k === 'kalip' ? kalipMal : m[k], n); o.castShadow = k === 'kalip'; yerler.forEach(([x, z, y], i) => o.setMatrixAt(i, M(x, 0.03, z, 0, y))); o.computeBoundingSphere(); kok.add(o); }
+  return { kok, far: m.burun, stop: m.arka };
 }
 function birlesik(gs) { const b = new Batch(); gs.forEach(g => b.add(g, '#fff')); const r = b.build(); r.deleteAttribute('color'); return r; }
 function tekerBirlestir(g, ms) { // köşe renklerini koruyarak çoğalt

@@ -30,7 +30,10 @@
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="preload" href="assets/fonts/hepta.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<script>document.documentElement.classList.add('js')</script>
+<script>
+if('noModule' in HTMLScriptElement.prototype){document.documentElement.classList.add('js');
+if(!(navigator.connection&&navigator.connection.saveData))'vendor/three.min sahne geo arac dunya'.split(' ').forEach(function(d){var l=document.createElement('link');l.rel='modulepreload';l.fetchPriority='low';l.href='assets/'+(d.indexOf('/')>0?d:'js/'+d)+'.js';document.head.append(l)})}
+</script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
  {"@type":"LocalBusiness","@id":"https://daghanturizm.com/#business","name":"Dağhan Turizm","alternateName":"Dağhan Tur","url":"https://daghanturizm.com/","logo":"https://daghanturizm.com/logo.svg","image":"https://daghanturizm.com/assets/img/paylasim.jpg","description":"Eskişehir'de okul ve personel servis taşımacılığı, VIP transfer; tır, minibüs ve otomobil bakım onarımı.","telephone":"+905418624880","email":"daghan@daghanturizm.com",

@@ -61,9 +61,10 @@ export class Batch {
   }
 }
 
+export const ayar = { doku: 1 }; // telefonda çizimler daha küçük tuvale yapılır, ölçüler aynı kalır
 export function canvas(w, h, draw, opt = {}) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
+  const c = document.createElement('canvas'), q = opt.tam ? 1 : ayar.doku, x = c.getContext('2d'); c.width = Math.round(w * q); c.height = Math.round(h * q); x.scale(c.width / w, c.height / h);
+  draw(x, w, h);
   const t = new T.CanvasTexture(c);
   t.colorSpace = opt.data ? T.NoColorSpace : T.SRGBColorSpace; t.anisotropy = opt.aniso ?? 8;
   if (opt.repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...opt.repeat); }

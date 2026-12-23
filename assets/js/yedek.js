@@ -4,12 +4,13 @@ export function yedekKur(perde) {
   let c = 0, simdi = 12, son = '', dikey = false, dar = false;
   const im = [0, 1].map(() => { const i = document.createElement('img'); i.alt = ''; i.className = 'kare'; perde.append(i); return i; }); let ust = 0;
   const bul = () => KARE.findLast(k => c >= k[0]), gece = () => simdi < 6 || simdi > 18.6;
+  const adres = k => new URL(`../img/kare/${dikey ? 'd' : 'y'}-${k[1]}${k[1] === '6' && gece() ? 'g' : ''}.webp`, import.meta.url).href;
   function goster() {
-    const k = bul(), ad = `${dikey ? 'd' : 'y'}-${k[1]}${k[1] === '6' && gece() ? 'g' : ''}`; if (ad === son) return; son = ad;
-    const i = im[(ust ^= 1)], url = new URL(`../img/kare/${ad}.webp`, import.meta.url).href; i.src = url; i.style.objectPosition = dikey || !dar ? '' : k[1] === '2' ? '22% 50%' : '74% 50%';
-    i.decode().catch(() => {}).then(() => { if (son !== ad) return; i.classList.add('ustte'); im[ust ^ 1].classList.remove('ustte'); });
+    const k = bul(), ad = adres(k); if (ad === son) return; son = ad;
+    const i = im[(ust ^= 1)]; i.src = ad; i.style.objectPosition = dikey || !dar ? '' : k[1] === '2' ? '22% 50%' : '74% 50%';
+    i.decode().catch(() => {}).then(() => { if (son !== ad) return; i.classList.add('ustte'); im[ust ^ 1].classList.remove('ustte'); const s = KARE[KARE.indexOf(k) + 1]; if (s) new Image().src = adres(s); });
   }
-  const api = { atla(x) { c = x; }, acik: false, get c() { return c; }, hedef(x) { c = x; }, simdi(s) { simdi = s; }, sec() {}, korna() {}, aracta: () => false, boyut() { const o = innerWidth / innerHeight; dikey = o < 0.62; dar = o < 1.3; },
+  const api = { kapat() { son = ''; im.forEach(i => i.classList.remove('ustte')); },  atla(x) { c = x; }, acik: false, get c() { return c; }, hedef(x) { c = x; }, simdi(s) { simdi = s; }, sec() {}, korna() {}, aracta: () => false, boyut() { const o = innerWidth / innerHeight; dikey = o < 0.62; dar = o < 1.3; },
     kare() { goster(); return bul()[2] ?? simdi; }, noktalar: () => (c > 4.16 && c < 4.82 ? {} : null), get murekkep() { const k = bul(); return k[1] === '6' ? gece() : k[3]; } };
   api.boyut(); return api;
 }

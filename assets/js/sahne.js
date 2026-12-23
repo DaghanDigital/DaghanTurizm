@@ -1,6 +1,6 @@
 // Sahne: kaydırma konumunu (c = bölüm + kesir) yola, kameraya ve günün ışığına çevirir.
 import * as T from '../vendor/three.min.js';
-import { lerp, clamp, smooth } from './geo.js';
+import { lerp, clamp, smooth, ayar } from './geo.js';
 import { minibusYap } from './arac.js';
 import { dunyaKur, DURAK, parilti } from './dunya.js';
 
@@ -57,13 +57,30 @@ const KAM_D = [ // dikey ekran (telefon)
 export const PARCA = { motor: ['guc', 2.28, 0.95, 0.2], fren: ['tekerAks', 2.02, 0.45, 0.85], makas: ['aks', -1.78, 0.62, 0.7], beyin: ['kabin', 1.75, 1.45, 0.1], bakim: ['kabuk', -1.2, 1.7, 1.0] };
 const KAT = { kabuk: 3.3, kabin: 1.75, taban: 1.05, guc: 0.32, aks: -0.35 };
 
-export async function sahneKur(tuval, { azHareket = false } = {}) {
+/* ---------- parça parça kurulum: iş 7 ms'yi geçince sıra sayfaya verilir ---------- */
+const nefes = () => (globalThis.scheduler?.yield ? scheduler.yield() : new Promise(r => setTimeout(r)));
+const bosVakit = () => new Promise(r => (globalThis.requestIdleCallback ? requestIdleCallback(r, { timeout: 300 }) : setTimeout(r, 40)));
+async function yurut(gen) { let t = performance.now(); for (;;) { const { done, value } = gen.next(); if (done) return value; if (performance.now() - t > 7) { await nefes(); t = performance.now(); } } }
+
+// orta kademe: gölge kenarı 17 yerine 4 okumayla yumuşatılır
+function hafifGolge() {
+  const c = T.ShaderChunk, a = '#if defined( SHADOWMAP_TYPE_PCF )', b = '#elif defined( SHADOWMAP_TYPE_PCF_SOFT )', s = c.shadowmap_pars_fragment, i = s.indexOf(a), j = s.indexOf(b); if (i < 0 || j < 0) return;
+  c.shadowmap_pars_fragment = s.slice(0, i) + a + `
+    vec2 tx = 1. / shadowMapSize, gf = fract( shadowCoord.xy * shadowMapSize + .5 ), gu = shadowCoord.xy - gf * tx;
+    shadow = mix( mix( texture2DCompare( shadowMap, gu, shadowCoord.z ), texture2DCompare( shadowMap, gu + vec2( tx.x, 0. ), shadowCoord.z ), gf.x ), mix( texture2DCompare( shadowMap, gu + vec2( 0., tx.y ), shadowCoord.z ), texture2DCompare( shadowMap, gu + tx, shadowCoord.z ), gf.x ), gf.y );
+  ` + s.slice(j);
+}
+
+const KADEME = { guclu: { ad: 'tam', oranD: 2, oranY: 1.75, golge: 2048, tur: T.PCFSoftShadowMap }, orta: { ad: 'orta', oranD: 1.5, oranY: 1.5, golge: 1024, tur: T.PCFShadowMap } };
+
+export async function sahneKur(tuval, { azHareket = false, kademe = 'guclu', baslangic = 0, telefon = false, olay = () => {} } = {}) {
   await Promise.all([document.fonts.load('900 40px "Hepta Slab"', 'DAĞHAN TUR'), document.fonts.load('700 40px Archivo', 'OKUL TAŞITI')]).catch(() => {});
+  const KD = KADEME[kademe] ?? KADEME.orta; ayar.doku = kademe === 'orta' ? 0.6 : telefon ? 0.85 : 1; if (kademe === 'orta') hafifGolge();
   const R = new T.WebGLRenderer({ canvas: tuval, antialias: true, powerPreference: 'high-performance' });
-  R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.NeutralToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+  R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.NeutralToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = KD.tur; R.shadowMap.autoUpdate = false; await nefes();
   const S = new T.Scene(), K = new T.PerspectiveCamera(36, 1, 0.4, 900); S.fog = new T.FogExp2('#fff', 0.0062);
 
-  const gok = new T.Mesh(new T.SphereGeometry(800, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: false,
+  const gok = new T.Mesh(new T.SphereGeometry(800, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, toneMapped: false,
     uniforms: { ust: { value: new T.Color() }, orta: { value: new T.Color() }, ufuk: { value: new T.Color() }, gunes: { value: new T.Color() }, yon: { value: new T.Vector3() }, gece: { value: 0 }, guc: { value: 1 } },
     vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position,1.); gl_Position = p.xyww; }',
     fragmentShader: `varying vec3 d; uniform vec3 ust,orta,ufuk,gunes,yon; uniform float gece,guc;
@@ -76,29 +93,30 @@ export async function sahneKur(tuval, { azHareket = false } = {}) {
         vec2 s=floor(v.xz/(v.y+.35)*170.); float z=h(s); c+=vec3(.9,.95,1.)*step(.9965,z)*smoothstep(.08,.35,y)*smoothstep(.75,1.,gece)*(.35+.65*h(s+7.));
         gl_FragColor=vec4(c,1.); #include <colorspace_fragment>
       }`.replace('#include', '\n#include').replace('fragment>', 'fragment>\n') }));
-  gok.frustumCulled = false; gok.renderOrder = -10; S.add(gok);
+  gok.frustumCulled = false; gok.renderOrder = 1; /* en son: yalnız açıkta kalan yer boyanır */ S.add(gok);
 
   // yansıma ortamı: açık gök, parlak ufuk, koyu zemin
-  { const e = new T.Scene(), g = new T.Mesh(new T.SphereGeometry(10, 24, 16), new T.ShaderMaterial({ side: T.BackSide, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);} ', fragmentShader: 'varying vec3 d; void main(){ vec3 v=normalize(d); vec3 c=mix(vec3(1.35),vec3(.62,.74,.95),smoothstep(0.,.75,v.y)); c=mix(vec3(.3,.31,.33),c,smoothstep(-.06,.05,v.y)); c+=vec3(3.)*smoothstep(.9,.97,dot(v,normalize(vec3(.3,.8,.6)))); gl_FragColor=vec4(c,1.);} ' }));
-    e.add(g); const pm = new T.PMREMGenerator(R); S.environment = pm.fromScene(e, 0.02).texture; pm.dispose(); }
+  const ortamKur = () => { const e = new T.Scene(), g = new T.Mesh(new T.SphereGeometry(10, 24, 16), new T.ShaderMaterial({ side: T.BackSide, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);} ', fragmentShader: 'varying vec3 d; void main(){ vec3 v=normalize(d); vec3 c=mix(vec3(1.35),vec3(.62,.74,.95),smoothstep(0.,.75,v.y)); c=mix(vec3(.3,.31,.33),c,smoothstep(-.06,.05,v.y)); c+=vec3(3.)*smoothstep(.9,.97,dot(v,normalize(vec3(.3,.8,.6)))); gl_FragColor=vec4(c,1.);} ' }));
+    e.add(g); const pm = new T.PMREMGenerator(R); S.environment = pm.fromScene(e, 0.02).texture; pm.dispose(); };
+  ortamKur(); await nefes();
 
-  const gunes = new T.DirectionalLight('#fff', 3); gunes.castShadow = true; gunes.shadow.mapSize.set(2048, 2048); gunes.shadow.bias = -0.0004; gunes.shadow.normalBias = 0.035; gunes.shadow.radius = 3; S.add(gunes, gunes.target);
+  const gunes = new T.DirectionalLight('#fff', 3); gunes.castShadow = true; gunes.shadow.mapSize.set(KD.golge, KD.golge); gunes.shadow.bias = -0.0004; gunes.shadow.normalBias = 0.035; gunes.shadow.radius = 3; S.add(gunes, gunes.target);
   const yari = new T.HemisphereLight('#fff', '#777', 1); S.add(yari);
   const nokta = new T.PointLight('#fff', 0, 40, 1.4); S.add(nokta);
 
-  const D = dunyaKur(); S.add(D.kok);
-  const A = minibusYap(); S.add(A.kok);
+  const D = dunyaKur(); S.add(D.kok); await yurut(D.taban());
+  const A = await yurut(minibusYap()); S.add(A.kok); await nefes();
   // far huzmesi: yola düşen ışık ve havadaki koni
   const isTex = parilti('255,238,205'), yer = new T.Mesh(new T.PlaneGeometry(13, 6).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: isTex, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending })); yer.position.set(8.2, 0.12, 0); yer.renderOrder = 1; A.kok.add(yer);
   const halo = [1, -1].map(s => { const o = new T.Sprite(new T.SpriteMaterial({ map: isTex, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false })); o.position.set(3.02, 0.98, s * 0.68); o.scale.setScalar(1.5); A.kok.add(o); return o; });
   const stopIsik = [1, -1].map(s => { const o = new T.Sprite(new T.SpriteMaterial({ map: parilti('255,40,40'), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false })); o.position.set(-3.42, 1.25, s * 0.92); o.scale.setScalar(1.1); A.kok.add(o); return o; });
 
   const st = { ust: new T.Color(), orta: new T.Color(), ufuk: new T.Color(), gunes: new T.Color(), yon: new T.Vector3(), gs: 1, ort: 1, gece: 0 };
-  let w = 1, h = 1, dikey = false, oran = 1, simdi = 12, hedefC = 0, c = -1, hiz = 0, pitch = 0, pv = 0, donus = 0, korna = 0, secili = null, vurgu = 0, golge = 2048, kare = 0;
+  let w = 1, h = 1, dikey = false, oran = 1, simdi = 12, hedefC = 0, c = -1, hiz = 0, pitch = 0, pv = 0, donus = 0, korna = 0, secili = null, vurgu = 0, golge = KD.golge, kare = 0, golgeC = -9;
   const v = new T.Vector3(), beyaz = new T.Color('#fff'), gri = new T.Color('#8f959b');
 
   function boyut() {
-    w = tuval.clientWidth || innerWidth; h = tuval.clientHeight || innerHeight; dikey = w / h < 0.85; oran = Math.min(devicePixelRatio || 1, dikey ? 2 : 1.75);
+    w = tuval.clientWidth || innerWidth; h = tuval.clientHeight || innerHeight; dikey = w / h < 0.85; oran = Math.min(devicePixelRatio || 1, dikey ? KD.oranD : KD.oranY);
     R.setPixelRatio(oran * kalite); R.setSize(w, h, false); K.aspect = w / h;
   }
   let kalite = 1;
@@ -118,8 +136,9 @@ export async function sahneKur(tuval, { azHareket = false } = {}) {
     A.kat.aks.position.y = KAT.aks * p;
     if (Math.abs(x - eskiX) < 60) donus -= (x - eskiX) / 0.36;
     for (const o of A.tekerler) { o.rotation.z = donus; o.position.y = 0.36 - p * 0.55 - smooth(0, 0.5, lf) * 0.07; o.position.z = o.userData.z + o.userData.s * p * 0.72; }
-    D.lift.position.y = 0.2 + lf + smooth(0, 0.2, lf) * 0.1 - p * 3; D.lift.visible = D.kolon.visible = c > 3.4 && c < 5.6 && p < 0.97; D.kolon.position.y = -4.6 * p; { const q = smooth(3.8, 3.99, c) * (1 - smooth(4.93, 5.03, c)); D.cati.position.y = q * 34; D.cati.visible = c > 2.5 && q < 0.999; }
-    D.kv.kok.visible = c < 0.97; D.filolar[0].kok.visible = D.filolar[1].kok.visible = c > 2.2;
+    A.kat.guc.visible = A.kat.taban.visible = p > 0.001; A.kat.aks.visible = p > 0.001 || lf > 0.01; // kapalıyken görünmeyen içi çizme
+    for (const g of D.gruplar) g.kok.visible = g.hazir && c >= g.a && c <= g.b;
+    if (D.lift) { D.lift.position.y = 0.2 + lf + smooth(0, 0.2, lf) * 0.1 - p * 3; D.lift.visible = D.kolon.visible = c > 3.4 && c < 5.6 && p < 0.97; D.kolon.position.y = -4.6 * p; { const q = smooth(3.8, 3.99, c) * (1 - smooth(4.93, 5.03, c)); D.cati.position.y = q * 34; D.cati.visible = q < 0.999; } }
 
     // ışık
     const u = gok.material.uniforms; u.ust.value.copy(st.ust); u.orta.value.copy(st.orta); u.ufuk.value.copy(st.ufuk); u.gunes.value.copy(st.gunes); u.yon.value.copy(st.yon); u.gece.value = st.gece; u.guc.value = 1 - st.gece * 0.6;
@@ -132,7 +151,8 @@ export async function sahneKur(tuval, { azHareket = false } = {}) {
     nokta.position.set(x + 2.5, 3.2, z + 5.5); nokta.color.copy(st.gunes).lerp(beyaz, 0.5); nokta.intensity = gece * 26;
     const f = Math.max(gece, korna > 0.05 ? 1 : 0); A.far.emissiveIntensity = f * 2.4 + 0.02; yer.material.opacity = gece * 0.5; halo.forEach(o => (o.material.opacity = f * 0.75)); A.ic.emissiveIntensity = gece * 0.55;
     const fren = clamp(-iv * 0.02, 0, 1); A.stop.emissiveIntensity = Math.max(gece * 0.8, fren * 2.2); stopIsik.forEach(o => (o.material.opacity = Math.max(gece * 0.25, fren * 0.7) * (1 - icerde)));
-    D.filolar.forEach(q => { q.far.emissiveIntensity = gece * 2; q.stop.emissiveIntensity = gece * 0.9; }); D.huzme.material.opacity = st.gece * 0.55; D.camMat.emissiveIntensity = st.gece * 0.95; 
+    for (const m of D.farlar) m.emissiveIntensity = gece * 2; for (const m of D.stoplar) m.emissiveIntensity = gece * 0.9; D.huzme[0].opacity = st.gece * 0.55; D.geceCam[0].emissiveIntensity = st.gece * 0.95;
+    if (Math.abs(c - golgeC) > 1e-4 || kare < 3) { golgeC = c; R.shadowMap.needsUpdate = true; } // duran sahnede gölge yeniden hesaplanmaz
 
     // kamera
     const KS = dikey ? KAM_D : KAM_Y, a = i => ara(KS, c, i); let az = a(1), el = a(2), uz = a(3), hx = a(4), hy = a(5), hz = a(6), fov = a(7), sx = a(8), sy = a(9);
@@ -146,19 +166,32 @@ export async function sahneKur(tuval, { azHareket = false } = {}) {
     return saat;
   }
 
-  // düşük kare hızında kendini hafifletir
-  let ort = 16, ilk = 0;
-  function olc(ms) { if (++ilk < 20 || ms > 400) return; ort = lerp(ort, ms, 0.06); if (ort > 34 && kalite > 0.5) { kalite = Math.max(0.5, kalite - 0.17); if (kalite < 0.7 && golge > 1024) { golge = 1024; gunes.shadow.mapSize.set(1024, 1024); gunes.shadow.map?.dispose(); gunes.shadow.map = null; } boyut(); ort = 20; ilk = 0; } }
+  // Kare hızı düşerse önce keskinlik ve gölge iner, hareket kalır. İşe yaramayan adım geri alınır (ekran zaten 30 karede sabitse).
+  const ADIM = [{ k: 0.85 }, { k: 0.85, g: 1024 }, { k: 0.7, g: 1024 }, { k: 0.7, g: 512 }, { k: 0.55, g: 512 }]; let ort = 12, ilk = 0, adim = -1, onceki = 0, sabit = false;
+  function uygula() { const a = adim < 0 ? { k: 1, g: KD.golge } : ADIM[adim], g = Math.min(KD.golge, a.g ?? KD.golge); kalite = a.k; if (g !== golge) { golge = g; gunes.shadow.mapSize.set(g, g); gunes.shadow.map?.dispose(); gunes.shadow.map = null; golgeC = -9; } boyut(); ilk = -15; }
+  function olc(ms) {
+    if (sabit || ++ilk < 1 || ms > 250) return; ort = lerp(ort, ms, ilk < 12 ? 0.2 : 0.05); if (ilk < 45) return;
+    if (onceki) { if (ort > onceki * 0.93) { adim--; sabit = true; uygula(); if (onceki > 48) olay('yavas'); return; } onceki = 0; }
+    if (ort > 20.5) { if (adim >= ADIM.length - 1) { sabit = true; if (ort > 48) olay('yavas'); return; } onceki = ort; adim++; uygula(); }
+  }
+
+  /* bölümler: önce bakılan, sonra en yakını; yerleşince görünür olur */
+  const eksik = c => D.gruplar.filter(g => !g.hazir && c >= g.a - 0.15 && c <= g.b + 0.15); let suan = null;
+  async function grupKur(g) { await yurut(g.kur()); await R.compileAsync(g.kok, K, S).catch(() => {}); const d = new Set(); g.kok.traverse(o => { const m = o.material; if (m) for (const k of ['map', 'emissiveMap']) if (m[k] && !m[k].__yuklu) d.add(m[k]); }); for (const t of d) { t.__yuklu = true; R.initTexture(t); await nefes(); } g.hazir = true; golgeC = -9; }
+  async function kuyruk(once) { while (suan) await suan; const kalan = D.gruplar.filter(g => !g.hazir); if (!kalan.length) return false; const x = once ?? hedefC, uz = g => (x < g.a ? g.a - x : x > g.b ? x - g.b : 0); kalan.sort((a, b) => uz(a) - uz(b)); suan = grupKur(kalan[0]); await suan; suan = null; return true; }
+  async function hazirla(x) { while (eksik(x).length) await kuyruk(x); }
+  async function hepsi() { do await bosVakit(); while (await kuyruk()); olay('hepsi'); }
+  tuval.addEventListener('webglcontextlost', e => { e.preventDefault(); olay('kayip'); }); tuval.addEventListener('webglcontextrestored', () => { ortamKur(); golgeC = -9; kare = 0; olay('geldi'); });
 
   const api = {
     boyut, get dikey() { return dikey; }, get c() { return c; },
     hedef(x) { hedefC = x; }, simdi(s) { simdi = s; }, sec(p) { secili = p ?? secili; api.acik = !!p; }, acik: false, korna() { korna = 1; },
     atla(x) { hedefC = c = x; A.kok.position.x = ara(KONUM, c); hiz = 0; },
-    kare(dt, t) {
+    kare(dt, t, bekliyor) {
       if (c < 0) api.atla(hedefC);
-      olc(dt * 1000); dt = Math.min(dt, 0.1);
+      if (!bekliyor) olc(dt * 1000); dt = Math.min(dt, 0.1);
       c = azHareket ? hedefC : lerp(c, hedefC, 1 - Math.exp(-dt * 6.5)); if (Math.abs(c - hedefC) < 1e-5) c = hedefC;
-      vurgu = lerp(vurgu, api.acik && c > 4.16 && c < 4.8 ? 1 : 0, azHareket ? 1 : 1 - Math.exp(-dt * 5)); korna = Math.max(0, korna - dt * 1.6);
+      if (vurgu > 0.001 && vurgu < 0.999) golgeC = -9; vurgu = lerp(vurgu, api.acik && c > 4.16 && c < 4.8 ? 1 : 0, azHareket ? 1 : 1 - Math.exp(-dt * 5)); korna = Math.max(0, korna - dt * 1.6);
       const saat = yerlestir(dt, t); if (!azHareket) for (const f of D.don) f(t, dt);
       R.render(S, K); kare++; return saat;
     },
@@ -167,8 +200,8 @@ export async function sahneKur(tuval, { azHareket = false } = {}) {
       for (const k in PARCA) { const [kat, x, y, z] = PARCA[k], q = kat === 'tekerAks' ? KAT.aks : KAT[kat]; v.set(A.kok.position.x + x, A.kok.position.y + y + q * p, A.kok.position.z + z).project(K); o[k] = [(v.x * 0.5 + 0.5) * w, (-v.y * 0.5 + 0.5) * h]; } return o;
     },
     aracta(px, py) { const s = new T.Raycaster(); s.setFromCamera(new T.Vector2((px / w) * 2 - 1, 1 - (py / h) * 2), K); return s.ray.intersectsBox(new T.Box3().setFromCenterAndSize(A.kok.position.clone().add(new T.Vector3(0, 1.4, 0)), new T.Vector3(6.6, 2.8, 2.2))); },
-    get gok() { return '#' + st.orta.clone().lerp(st.ust, dikey ? 0.55 : 0.25).getHexString(); }, get murekkep() { return st.gece > 0.45; }, bilgi: () => R.info.render,
-    durumu() { const g = R.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return { kademe: 'tam', netlik: (oran * kalite).toFixed(2), golge, kart: x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '' }; },
+    get gok() { return '#' + st.orta.clone().lerp(st.ust, dikey ? 0.55 : 0.25).getHexString(); }, get murekkep() { return st.gece > 0.45; }, bilgi: () => R.info.render, hazirla, hepsi, D,
+    durumu() { const g = R.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return { kademe: KD.ad + (adim < 0 ? '' : ` (${adim + 1} adım hafif)`), netlik: (oran * kalite).toFixed(2), golge, kart: x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '' }; },
   };
-  boyut(); api.atla(0); R.compile(S, K); return api;
+  boyut(); hedefC = baslangic; await hazirla(baslangic); await R.compileAsync(S, K).catch(() => {}); api.atla(baslangic); return api;
 }

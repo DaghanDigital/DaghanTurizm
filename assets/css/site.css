@@ -80,12 +80,14 @@ svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:
 #noktalar button::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--kirmizi);box-shadow:0 0 0 4px rgba(194,31,48,.22)}
 #noktalar button[aria-pressed=true]{background:var(--kirmizi);color:#fff}#noktalar button[aria-pressed=true]::before{background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.3)}
 #parcalar{list-style:none;margin:0;padding:0}
-.canli #parcalar{position:sticky;top:0;height:100svh;margin-top:-100svh;pointer-events:none}
-.canli #parcalar li{position:absolute;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));padding:16px 18px;border-radius:14px;background:var(--asfalt);color:#fff;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .3s,transform .3s,visibility .3s}
-.canli #parcalar li.secili{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+.js #parcalar{position:sticky;top:0;height:100svh;margin-top:-100svh;pointer-events:none}
+.js #parcalar li{position:absolute;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));padding:16px 18px;border-radius:14px;background:var(--asfalt);color:#fff;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .3s,transform .3s,visibility .3s}
+.js #parcalar li.secili{opacity:1;visibility:visible;transform:none;pointer-events:auto}
 #parcalar .dugme{margin-top:12px;min-height:46px}.metin .eylem{transition:opacity .3s,visibility .3s}.patladi #atolye .metin .eylem{opacity:0;visibility:hidden}
 #parcalar h3{font-size:22px}#parcalar p{margin-top:6px}
-@media(min-width:760px){.canli #parcalar li{left:var(--kenar);right:auto;width:min(40vw,440px);bottom:12svh;padding:22px 24px}#parcalar h3{font-size:26px}}
+@media(min-width:760px){.js #parcalar li{left:var(--kenar);right:auto;width:min(40vw,440px);bottom:12svh;padding:22px 24px}#parcalar h3{font-size:26px}}
+
+@media(max-width:759px){.secildi #atolye .metin{visibility:hidden!important}}
 
 /* gerçek araçlar */
 #araclar{padding:clamp(64px,10vw,128px) 0 clamp(56px,8vw,104px);background:#fff}
