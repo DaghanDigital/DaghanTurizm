@@ -69,7 +69,7 @@ const yolEl = $('#yolculuk'), bolum = $$('.bolum'), metin = bolum.map(b => b.que
 let kutu = []; const olcul = () => { const y0 = scrollY; kutu = bolum.map(b => { const r = b.getBoundingClientRect(); return [r.top + y0, r.height]; }); };
 const konum = () => konumDan(scrollY); function konumDan(y) { if (y <= kutu[0][0]) return 0; for (let i = kutu.length - 1; i >= 0; i--) if (y >= kutu[i][0]) return i + Math.min(0.999, (y - kutu[i][0]) / kutu[i][1]); return 0; }
 function cubuk() { const y = scrollY, son = yolEl.offsetTop + yolEl.offsetHeight; kokEl.classList.toggle('asagi', y > son - 80); kokEl.style.setProperty('--yol', clamp(y / (son - innerHeight)).toFixed(4)); }
-addEventListener('scroll', cubuk, { passive: true });
+addEventListener('scroll', () => { cubuk(); if (!S) gorunurluk(konum()); }, { passive: true });
 
 let S = null;
 const ipucu = $('.ipucu');
@@ -135,4 +135,4 @@ async function basla() {
 }
 const olcumEkrani = () => import('./olcum.js').then(m => m.olcumAc({ sahne: () => S, konum })), olcumBak = () => { if (location.hash === '#olcum') olcumEkrani(); };
 addEventListener('hashchange', olcumBak); olcumBak(); // yalnız adresin sonuna #olcum yazınca açılır
-olcul(); cubuk(); basla();
+olcul(); cubuk(); gorunurluk(konum()); basla();
